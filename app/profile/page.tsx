@@ -129,6 +129,7 @@ export default function ProfilePage() {
   const [profileVisibility, setProfileVisibility] = useState("public");
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+  const [isRemovingAvatar, setIsRemovingAvatar] = useState(false);
   const [cropImageUrl, setCropImageUrl] =
     useState<string | null>(null);
 
@@ -356,6 +357,50 @@ export default function ProfilePage() {
     }
   }
 
+  async function handleRemoveAvatar() {
+    if (!userId || !avatarUrl || isUploadingAvatar || isRemovingAvatar) {
+      return;
+    }
+
+    setMessage("");
+    setIsRemovingAvatar(true);
+
+    const previousPath = avatarObjectPath(avatarUrl);
+
+    try {
+      const { data: updatedProfile, error: profileError } = await supabase
+        .from("profiles")
+        .update({
+          avatar_url: null,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", userId)
+        .select("avatar_url")
+        .single();
+
+      if (profileError || !updatedProfile || updatedProfile.avatar_url !== null) {
+        setMessage("Your profile photo could not be removed. Please try again.");
+        return;
+      }
+
+      setAvatarUrl(null);
+      setMessage("Profile photo removed.");
+      router.refresh();
+
+      if (previousPath) {
+        void cleanupAvatar(previousPath).then((cleaned) => {
+          if (!cleaned) {
+            console.warn("The removed profile photo could not be cleaned up.");
+          }
+        });
+      }
+    } catch {
+      setMessage("Your profile photo could not be removed. Please try again.");
+    } finally {
+      setIsRemovingAvatar(false);
+    }
+  }
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
@@ -498,19 +543,36 @@ export default function ProfilePage() {
               </div>
 
               <div>
-                <label
-                  htmlFor="avatar"
-                  className="inline-flex cursor-pointer rounded-xl bg-lime-400 px-5 py-3 font-semibold text-slate-950 transition hover:bg-lime-300"
-                >
-                  {isUploadingAvatar ? "Uploading..." : "Choose profile photo"}
-                </label>
+                <div className="flex flex-wrap items-center gap-3">
+                  <label
+                    htmlFor="avatar"
+                    className={`inline-flex rounded-xl bg-lime-400 px-5 py-3 font-semibold text-slate-950 transition hover:bg-lime-300 ${
+                      isUploadingAvatar || isRemovingAvatar
+                        ? "cursor-not-allowed opacity-50"
+                        : "cursor-pointer"
+                    }`}
+                  >
+                    {isUploadingAvatar ? "Uploading..." : "Choose profile photo"}
+                  </label>
+
+                  {avatarUrl ? (
+                    <button
+                      type="button"
+                      onClick={() => void handleRemoveAvatar()}
+                      disabled={isUploadingAvatar || isRemovingAvatar}
+                      className="inline-flex cursor-pointer rounded-xl border border-red-400/30 bg-red-500/10 px-5 py-3 font-semibold text-red-200 transition hover:bg-red-500/20 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {isRemovingAvatar ? "Removing..." : "Remove photo"}
+                    </button>
+                  ) : null}
+                </div>
 
                 <input
                   id="avatar"
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
                   onChange={handleAvatarSelect}
-                  disabled={isUploadingAvatar}
+                  disabled={isUploadingAvatar || isRemovingAvatar}
                   className="hidden"
                 />
 
