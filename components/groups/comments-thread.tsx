@@ -66,7 +66,7 @@ export function CommentsThread({
     const authorIds = [...new Set(rows.map((item) => item.author_id))];
     const commentIds = rows.map((item) => item.id);
     const [{ data: profiles }, { data: likes }] = await Promise.all([
-      authorIds.length ? supabase.from("profiles").select("id, display_name, avatar_url").in("id", authorIds) : Promise.resolve({ data: [] }),
+      authorIds.length ? supabase.from("public_profiles").select("id, display_name, avatar_url").in("id", authorIds) : Promise.resolve({ data: [] }),
       commentIds.length ? supabase.from("group_comment_likes").select("comment_id").eq("user_id", userId).in("comment_id", commentIds) : Promise.resolve({ data: [] }),
     ]);
     const profileMap = new Map((profiles ?? []).map((profile) => [profile.id, profile as ProfileSummary]));
@@ -86,7 +86,7 @@ export function CommentsThread({
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "group_post_comments", filter: `post_id=eq.${postId}` }, async (payload) => {
         const row = payload.new as Omit<GroupComment, "author" | "viewer_has_liked">;
         if (row.author_id === userId) return;
-        const { data: author } = await supabase.from("profiles").select("id, display_name, avatar_url").eq("id", row.author_id).maybeSingle();
+        const { data: author } = await supabase.from("public_profiles").select("id, display_name, avatar_url").eq("id", row.author_id).maybeSingle();
         const incoming = { ...row, author: (author as ProfileSummary | null) ?? null, viewer_has_liked: false } as GroupComment;
         setComments((current) => {
           if (current.some((comment) => comment.id === incoming.id)) return current;

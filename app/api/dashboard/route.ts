@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { PostgrestError } from "@supabase/supabase-js";
 
 import { requestId, serverLog } from "@/lib/observability/logger";
+import { rejectIfSuspended } from "@/lib/safety/suspended";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 type DashboardProfile = {
@@ -121,6 +122,11 @@ export async function GET(request: Request) {
     );
   }
 
+  const suspendedResponse = await rejectIfSuspended(supabase, {
+    "x-request-id": correlationId,
+  });
+  if (suspendedResponse) return suspendedResponse;
+
   const [profileResult, sportsResult, connectionsResult, eligibilityResult] =
     await Promise.all([
       supabase
@@ -189,9 +195,8 @@ export async function GET(request: Request) {
     }
 
     const compatibleEligibilityResult = await supabase
-      .from("profiles")
+      .from("public_profiles")
       .select("id")
-      .eq("profile_visibility", "public")
       .neq("id", user.id);
 
     if (compatibleEligibilityResult.error) {
@@ -243,7 +248,7 @@ export async function GET(request: Request) {
 
     if (eligibleProfileIds.length > 0) {
       let nearbyQuery = supabase
-        .from("profiles")
+        .from("public_profiles")
         .select("id", { count: "exact", head: true })
         .in("id", eligibleProfileIds)
         .eq("city_name", profile.city_name);

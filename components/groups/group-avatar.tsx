@@ -2,6 +2,7 @@ import Image from "next/image";
 
 import { cn } from "@/lib/utils";
 import { initials } from "@/lib/groups/utils";
+import { safeStorageImageUrl } from "@/lib/supabase/storage-url";
 
 export function GroupAvatar({
   name,
@@ -14,6 +15,7 @@ export function GroupAvatar({
   size?: "sm" | "md" | "lg" | "xl";
   className?: string;
 }) {
+  const safeUrl = safeStorageImageUrl(url);
   const sizes = {
     sm: "size-9 text-xs",
     md: "size-12 text-sm",
@@ -28,7 +30,7 @@ export function GroupAvatar({
         className,
       )}
     >
-      {url ? <Image src={url} alt={`${name} avatar`} fill sizes="112px" className="object-cover" /> : initials(name)}
+      {safeUrl ? <Image src={safeUrl} alt={`${name} avatar`} fill sizes="112px" className="object-cover" /> : initials(name)}
     </span>
   );
 }

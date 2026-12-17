@@ -86,7 +86,7 @@ export async function getMessageInbox(
   const [profilesResult, readsResult] = await Promise.all([
     participantIds.length > 0
       ? supabase
-          .from("profiles")
+          .from("public_profiles")
           .select("id, display_name, avatar_url")
           .in("id", participantIds)
       : Promise.resolve({ data: [] as ProfileRow[], error: null }),

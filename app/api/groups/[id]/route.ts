@@ -168,7 +168,7 @@ export async function DELETE(
     .select("id, owner_id, updated_at")
     .eq("id", groupId)
     .maybeSingle();
-  if (groupError) return NextResponse.json({ error: groupError.message }, { status: 500 });
+  if (groupError) return NextResponse.json({ error: "Group could not be loaded." }, { status: 500 });
   if (!group) return NextResponse.json({ error: "Group not found." }, { status: 404 });
   if (group.owner_id !== authData.user.id) {
     return NextResponse.json({ error: "Only the group owner can delete this group." }, { status: 403 });
@@ -182,7 +182,12 @@ export async function DELETE(
     .eq("updated_at", group.updated_at)
     .select("id")
     .maybeSingle();
-  if (deleteError) return NextResponse.json({ error: deleteError.message }, { status: 500 });
+  if (deleteError) {
+    return NextResponse.json(
+      { error: deleteError.code === "42501" ? "You are not allowed to delete this group." : "Group could not be deleted." },
+      { status: deleteError.code === "42501" ? 403 : 500 },
+    );
+  }
   if (!deletedGroup) {
     return NextResponse.json(
       { error: "The group changed before deletion. Refresh and try again." },
@@ -243,7 +248,7 @@ export async function PATCH(
     .select(GROUP_SELECT)
     .eq("id", groupId)
     .maybeSingle();
-  if (groupError) return NextResponse.json({ error: groupError.message }, { status: 500 });
+  if (groupError) return NextResponse.json({ error: "Group could not be loaded." }, { status: 500 });
   if (!groupData) return NextResponse.json({ error: "Group not found." }, { status: 404 });
   const group = groupData as EditableGroup;
   if (group.owner_id !== authData.user.id) {
@@ -337,7 +342,12 @@ export async function PATCH(
     .eq("updated_at", group.updated_at)
     .select("*")
     .maybeSingle();
-  if (updateError) return NextResponse.json({ error: updateError.message }, { status: 500 });
+  if (updateError) {
+    return NextResponse.json(
+      { error: updateError.code === "42501" ? "You are not allowed to update this group." : "Group could not be updated." },
+      { status: updateError.code === "42501" ? 403 : 500 },
+    );
+  }
   if (!updatedData) {
     return NextResponse.json({ error: "The group changed before it could be updated. Refresh and try again." }, { status: 409 });
   }

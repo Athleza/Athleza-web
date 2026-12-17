@@ -4,8 +4,10 @@ import { cn } from "@/lib/utils";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ApplicationFrame } from "@/components/layout/application-frame";
 
+if (!process.env.APP_URL) throw new Error("APP_URL is not defined");
+
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.APP_URL ?? "http://localhost:3000"),
+  metadataBase: new URL(process.env.APP_URL),
   title: { default: "Athlink", template: "%s | Athlink" },
   description: "Connect with athletes, training partners, and sports communities.",
   applicationName: "Athlink",

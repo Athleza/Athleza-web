@@ -6,6 +6,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 
 import { useAuth } from "@/hooks/use-auth";
+import { safeStorageImageUrl } from "@/lib/supabase/storage-url";
 
 type ConnectionProfile = {
     display_name: string | null;
@@ -22,6 +23,17 @@ type ConnectionRequest = {
     sender?: ConnectionProfile | null;
     receiver?: ConnectionProfile | null;
 };
+
+function attachProfiles(
+    requests: ConnectionRequest[],
+    profiles: Map<string, ConnectionProfile>
+) {
+    return requests.map((request) => ({
+        ...request,
+        sender: request.sender_id ? profiles.get(request.sender_id) ?? null : null,
+        receiver: request.receiver_id ? profiles.get(request.receiver_id) ?? null : null,
+    }));
+}
 
 export default function ConnectionsPage() {
     const router = useRouter();
@@ -52,56 +64,19 @@ export default function ConnectionsPage() {
             ] = await Promise.all([
                 supabase
                     .from("connections")
-                    .select(`
-              id,
-              sender_id,
-              receiver_id,
-              status,
-              created_at,
-              sender:profiles!connections_sender_profile_fkey (
-                display_name,
-                avatar_url,
-                city_name
-              )
-            `)
+                    .select("id, sender_id, receiver_id, status, created_at")
                     .eq("receiver_id", user.id)
                     .eq("status", "pending")
                     .order("created_at", { ascending: false }),
                 supabase
                     .from("connections")
-                    .select(`
-              id,
-              sender_id,
-              status,
-              created_at,
-              receiver:profiles!connections_receiver_profile_fkey (
-                display_name,
-                avatar_url,
-                city_name
-              )
-            `)
+                    .select("id, sender_id, receiver_id, status, created_at")
                     .eq("sender_id", user.id)
                     .eq("status", "pending")
                     .order("created_at", { ascending: false }),
                 supabase
                     .from("connections")
-                    .select(`
-              id,
-              sender_id,
-              receiver_id,
-              status,
-              created_at,
-              sender:profiles!connections_sender_profile_fkey (
-                display_name,
-                avatar_url,
-                city_name
-              ),
-              receiver:profiles!connections_receiver_profile_fkey (
-                display_name,
-                avatar_url,
-                city_name
-              )
-            `)
+                    .select("id, sender_id, receiver_id, status, created_at")
                     .eq("status", "accepted")
                     .or(`sender_id.eq.${user.id},receiver_id.eq.${user.id}`)
                     .order("created_at", { ascending: false }),
@@ -117,15 +92,11 @@ export default function ConnectionsPage() {
                 return;
             }
 
-            setRequests((data || []) as unknown as ConnectionRequest[]);
-
             if (sentError) {
                 setMessage("Sent connection requests could not be loaded. Please try again.");
                 setIsLoading(false);
                 return;
             }
-
-            setSentRequests((sentData || []) as unknown as ConnectionRequest[]);
 
             if (connectionsError) {
                 setMessage("Connections could not be loaded. Please try again.");
@@ -133,9 +104,34 @@ export default function ConnectionsPage() {
                 return;
             }
 
-            setConnections(
-                (connectionsData || []) as unknown as ConnectionRequest[]
-            );
+            const connectionRows = [
+                ...(data || []),
+                ...(sentData || []),
+                ...(connectionsData || []),
+            ] as ConnectionRequest[];
+            const profileIds = [...new Set(connectionRows.flatMap((request) => [
+                request.sender_id,
+                request.receiver_id,
+            ]).filter((id): id is string => Boolean(id)))];
+            const { data: profileData, error: profilesError } = profileIds.length
+                ? await supabase
+                    .from("public_profiles")
+                    .select("id, display_name, avatar_url, city_name")
+                    .in("id", profileIds)
+                : { data: [], error: null };
+            if (profilesError) {
+                setMessage("Connection profiles could not be loaded. Please try again.");
+                setIsLoading(false);
+                return;
+            }
+            const profiles = new Map((profileData || []).map((profile) => [
+                profile.id,
+                profile as ConnectionProfile,
+            ]));
+
+            setRequests(attachProfiles((data || []) as ConnectionRequest[], profiles));
+            setSentRequests(attachProfiles((sentData || []) as ConnectionRequest[], profiles));
+            setConnections(attachProfiles((connectionsData || []) as ConnectionRequest[], profiles));
             setIsLoading(false);
         }
 
@@ -244,9 +240,9 @@ export default function ConnectionsPage() {
                                 >
                                     <div className="flex items-center gap-4">
                                         <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-800">
-                                            {request.sender?.avatar_url ? (
+                                            {safeStorageImageUrl(request.sender?.avatar_url) ? (
                                                 <Image
-                                                    src={request.sender.avatar_url}
+                                                    src={safeStorageImageUrl(request.sender?.avatar_url)!}
                                                     alt={name}
                                                     width={64}
                                                     height={64}
@@ -343,9 +339,9 @@ export default function ConnectionsPage() {
                                     >
                                         <div className="flex items-center gap-4">
                                             <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-800">
-                                                {request.receiver?.avatar_url ? (
+                                                {safeStorageImageUrl(request.receiver?.avatar_url) ? (
                                                     <Image
-                                                        src={request.receiver.avatar_url}
+                                                        src={safeStorageImageUrl(request.receiver?.avatar_url)!}
                                                         alt={name}
                                                         width={64}
                                                         height={64}
@@ -446,9 +442,9 @@ export default function ConnectionsPage() {
                                         >
                                             <div className="flex items-center gap-4">
                                                 <div className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-800">
-                                                    {profile?.avatar_url ? (
+                                                    {safeStorageImageUrl(profile?.avatar_url) ? (
                                                         <Image
-                                                            src={profile.avatar_url}
+                                                            src={safeStorageImageUrl(profile?.avatar_url)!}
                                                             alt={name}
                                                             width={64}
                                                             height={64}

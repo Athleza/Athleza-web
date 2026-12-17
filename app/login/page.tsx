@@ -2,14 +2,9 @@
 
 import Link from "next/link";
 import { FormEvent, useState } from "react";
-import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
-import { safeAuthError, validateEmail } from "@/lib/auth/validation";
+import { validateEmail } from "@/lib/auth/validation";
 
 export default function LoginPage() {
-  const router = useRouter();
-  const supabase = createClient();
-
   const [message, setMessage] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -30,18 +25,19 @@ export default function LoginPage() {
         return;
       }
 
-      const { error } = await supabase.auth.signInWithPassword({
-        email: emailResult.value,
-        password,
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ email: emailResult.value, password }),
       });
+      const result = await response.json().catch(() => null) as { error?: string } | null;
 
-      if (error) {
-        setMessage(safeAuthError(error.message));
+      if (!response.ok) {
+        setMessage(result?.error ?? "We could not complete that request. Check your details and try again.");
         return;
       }
 
-      router.push("/dashboard");
-      router.refresh();
+      window.location.assign("/dashboard");
     } catch {
       setMessage("Something went wrong. Please try again.");
     } finally {

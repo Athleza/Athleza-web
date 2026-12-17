@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { rejectIfSuspended } from "@/lib/safety/suspended";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { validateBlockInput } from "@/lib/safety/validation";
 
@@ -6,6 +7,8 @@ export async function POST(request: Request) {
   const supabase = await createServerSupabaseClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+  const suspendedResponse = await rejectIfSuspended(supabase);
+  if (suspendedResponse) return suspendedResponse;
   const input = await request.json().catch(() => null) as { targetId?: unknown } | null;
   const error = validateBlockInput(input?.targetId, user.id);
   if (error) return NextResponse.json({ error }, { status: 400 });
@@ -18,6 +21,8 @@ export async function DELETE(request: Request) {
   const supabase = await createServerSupabaseClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+  const suspendedResponse = await rejectIfSuspended(supabase);
+  if (suspendedResponse) return suspendedResponse;
   const targetId = new URL(request.url).searchParams.get("targetId");
   const error = validateBlockInput(targetId, user.id);
   if (error) return NextResponse.json({ error }, { status: 400 });

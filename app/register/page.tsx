@@ -2,12 +2,8 @@
 
 import Link from "next/link";
 import { FormEvent, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
-import { safeAuthError } from "@/lib/auth/validation";
 
 export default function RegisterPage() {
-    const supabase = createClient();
-
   const [message, setMessage] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
@@ -68,32 +64,21 @@ if (!isValidDate) {
       return;
     }
 
-    const { error } = await supabase.auth.signUp({
+    const response = await fetch("/api/auth/register", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        firstName,
+        lastName,
+        email,
+        password,
+        birthDate,
+      }),
+    });
+    const result = await response.json().catch(() => null) as { error?: string } | null;
 
-  email,
-
-  password,
-
-  options: {
-
-    emailRedirectTo: `${window.location.origin}/auth/callback?next=/dashboard`,
-
-    data: {
-
-      first_name: firstName,
-
-      last_name: lastName,
-
-      birth_date: birthDate,
-
-    },
-
-  },
-
-});
-
-    if (error) {
-      setMessage(safeAuthError(error.message));
+    if (!response.ok) {
+      setMessage(result?.error ?? "We could not complete that request. Check your details and try again.");
       return;
     }
 

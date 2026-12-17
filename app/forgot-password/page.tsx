@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { FormEvent, useState } from "react";
-import { createClient } from "@/lib/supabase/client";
 import { validateEmail } from "@/lib/auth/validation";
 
 export default function ForgotPasswordPage() {
@@ -14,9 +13,17 @@ export default function ForgotPasswordPage() {
     const email = validateEmail(new FormData(event.currentTarget).get("email"));
     if (!email.ok) return setStatus(email.error);
     setBusy(true);
-    const redirectTo = `${window.location.origin}/auth/callback?next=/reset-password`;
-    await createClient().auth.resetPasswordForEmail(email.value, { redirectTo });
-    setStatus("If an account exists for that email, a recovery link is on its way.");
+    const response = await fetch("/api/auth/forgot-password", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email: email.value }),
+    });
+    const result = await response.json().catch(() => null) as { error?: string; message?: string } | null;
+    setStatus(
+      response.ok
+        ? result?.message ?? "If an account exists for that email, a recovery link is on its way."
+        : result?.error ?? "Too many attempts. Wait a few minutes and try again.",
+    );
     setBusy(false);
   }
 

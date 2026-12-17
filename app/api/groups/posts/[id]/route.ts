@@ -28,7 +28,7 @@ export async function DELETE(
     .select("id, group_id, author_id, image_url, updated_at")
     .eq("id", postId)
     .maybeSingle();
-  if (postError) return NextResponse.json({ error: postError.message }, { status: 500 });
+  if (postError) return NextResponse.json({ error: "Post could not be loaded." }, { status: 500 });
   if (!postData) return NextResponse.json({ error: "Post not found." }, { status: 404 });
 
   const post = postData as PostForDeletion;
@@ -37,7 +37,7 @@ export async function DELETE(
     const { data: canModerate, error: roleError } = await supabase.rpc("can_moderate_group", {
       target_group: post.group_id,
     });
-    if (roleError) return NextResponse.json({ error: roleError.message }, { status: 500 });
+    if (roleError) return NextResponse.json({ error: "Authorization could not be verified." }, { status: 500 });
     authorized = canModerate === true;
   }
   if (!authorized) {
@@ -60,7 +60,12 @@ export async function DELETE(
     ? deleteQuery.eq("image_url", post.image_url)
     : deleteQuery.is("image_url", null);
   const { data: deletedPost, error: deleteError } = await deleteQuery.select("id").maybeSingle();
-  if (deleteError) return NextResponse.json({ error: deleteError.message }, { status: 500 });
+  if (deleteError) {
+    return NextResponse.json(
+      { error: deleteError.code === "42501" ? "You are not allowed to delete this post." : "Post could not be deleted." },
+      { status: deleteError.code === "42501" ? 403 : 500 },
+    );
+  }
   if (!deletedPost) {
     return NextResponse.json(
       { error: "The post changed before deletion. Refresh and try again." },

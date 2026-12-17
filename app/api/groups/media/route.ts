@@ -25,6 +25,16 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: "Authentication required." }, { status: 401 });
   }
 
+  const { data: isSuspended, error: suspensionError } = await supabase.rpc(
+    "is_current_user_suspended",
+  );
+  if (suspensionError) {
+    return NextResponse.json({ error: "Account status could not be verified." }, { status: 500 });
+  }
+  if (isSuspended) {
+    return NextResponse.json({ error: "Account suspended." }, { status: 403 });
+  }
+
   let body: { bucket?: unknown; path?: unknown };
   try {
     body = await request.json();
@@ -49,9 +59,9 @@ export async function DELETE(request: Request) {
   let admin;
   try {
     admin = createSupabaseAdminClient();
-  } catch (error) {
+  } catch {
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Server configuration error." },
+      { error: "Server configuration error." },
       { status: 500 },
     );
   }
@@ -64,7 +74,7 @@ export async function DELETE(request: Request) {
       .eq("author_id", authData.user.id)
       .eq("group_id", groupId)
       .not("image_url", "is", null);
-    if (postsError) return NextResponse.json({ error: postsError.message }, { status: 500 });
+    if (postsError) return NextResponse.json({ error: "Media references could not be verified." }, { status: 500 });
     if ((posts ?? []).some((post) => (
       post.image_url && referencedObjectPath(post.image_url, bucket) === path
     ))) {
@@ -77,7 +87,7 @@ export async function DELETE(request: Request) {
       .select("owner_id, avatar_url, cover_image_url")
       .eq("id", groupId)
       .maybeSingle();
-    if (groupError) return NextResponse.json({ error: groupError.message }, { status: 500 });
+    if (groupError) return NextResponse.json({ error: "Group could not be verified." }, { status: 500 });
     if (!group || group.owner_id !== authData.user.id) {
       return NextResponse.json({ error: "Only the group owner can clean up this media." }, { status: 403 });
     }
@@ -91,6 +101,6 @@ export async function DELETE(request: Request) {
   }
 
   const { error: removeError } = await admin.storage.from(bucket).remove([path]);
-  if (removeError) return NextResponse.json({ error: removeError.message }, { status: 502 });
+  if (removeError) return NextResponse.json({ error: "Media cleanup failed." }, { status: 502 });
   return NextResponse.json({ deletedPath: path });
 }

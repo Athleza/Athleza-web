@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { executeModerationAction } from "@/lib/safety/moderation";
 import { UUID_PATTERN } from "@/lib/safety/validation";
 
 async function authorize() {
@@ -73,45 +74,35 @@ export async function PATCH(request: Request) {
   if ("response" in auth) return auth.response;
   const input = await request.json().catch(() => null) as { reportId?: string; status?: string; note?: string; contentAction?: "remove"; suspendUser?: boolean; restoreUser?: boolean } | null;
   const requestedActions = Number(Boolean(input?.contentAction)) + Number(Boolean(input?.suspendUser)) + Number(Boolean(input?.restoreUser));
-  if (!input?.reportId || !UUID_PATTERN.test(input.reportId) || !["reviewing", "resolved", "dismissed"].includes(input.status ?? "") || (input.note?.length ?? 0) > 2000 || requestedActions > 1) return NextResponse.json({ error: "Invalid moderation update." }, { status: 400 });
+  if (!input?.reportId || !UUID_PATTERN.test(input.reportId) || !["reviewing", "resolved", "dismissed"].includes(input.status ?? "") || (input.note?.length ?? 0) > 2000 || requestedActions > 1) {
+    return NextResponse.json({ error: "Invalid moderation update." }, { status: 400 });
+  }
   const { data: report, error: reportError } = await auth.supabase.from("reports").select("id,target_type,target_id").eq("id", input.reportId).single();
   if (reportError && reportError.code !== "PGRST116") return NextResponse.json({ error: "Report could not be loaded." }, { status: 500 });
   if (!report) return NextResponse.json({ error: "Report not found." }, { status: 404 });
   const admin = createSupabaseAdminClient();
-  let action: "report_status" | "user_suspend" | "user_restore" | "content_hide" = "report_status";
-  if (input.suspendUser && report.target_type === "user") {
-    const { error: suspensionError } = await admin.from("user_suspensions").upsert({ user_id: report.target_id, reason: input.note?.trim() || "Administrative suspension", suspended_by: auth.user.id });
-    if (suspensionError) return NextResponse.json({ error: "User suspension could not be recorded." }, { status: 502 });
-    const { error: banError } = await admin.auth.admin.updateUserById(report.target_id, { ban_duration: "876000h" });
-    if (banError) {
-      const { error: rollbackError } = await admin.from("user_suspensions").delete().eq("user_id", report.target_id);
-      return NextResponse.json({ error: rollbackError ? "User authentication suspension failed, and its database record could not be rolled back." : "User authentication could not be suspended." }, { status: 502 });
-    }
-    action = "user_suspend";
-  } else if (input.restoreUser && report.target_type === "user") {
-    const { error: restoreAuthError } = await admin.auth.admin.updateUserById(report.target_id, { ban_duration: "none" });
-    if (restoreAuthError) return NextResponse.json({ error: "User authentication could not be restored." }, { status: 502 });
-    const { error: restoreRecordError } = await admin.from("user_suspensions").delete().eq("user_id", report.target_id);
-    if (restoreRecordError) {
-      const { error: rollbackError } = await admin.auth.admin.updateUserById(report.target_id, { ban_duration: "876000h" });
-      return NextResponse.json({ error: rollbackError ? "The login was restored, but the suspension record could not be cleared or the authentication change rolled back." : "User suspension record could not be cleared; the authentication change was rolled back." }, { status: 502 });
-    }
-    action = "user_restore";
-  } else if (input.contentAction === "remove" && ["group", "post", "comment"].includes(report.target_type)) {
-    const table = report.target_type === "group" ? "groups" : report.target_type === "post" ? "group_posts" : "group_post_comments";
-    const { data: removed, error: removalError } = await admin.from(table).delete().eq("id", report.target_id).select("id").maybeSingle();
-    if (removalError) return NextResponse.json({ error: "Reported content could not be removed." }, { status: 502 });
-    if (!removed) return NextResponse.json({ error: "Reported content no longer exists, so no removal was recorded." }, { status: 409 });
-    action = "content_hide";
+
+  const result = await executeModerationAction({
+    authClient: auth.supabase,
+    adminClient: admin,
+    adminUser: auth.user,
+    report,
+    input: {
+      reportId: input.reportId,
+      status: input.status!,
+      note: input.note,
+      contentAction: input.contentAction,
+      suspendUser: input.suspendUser,
+      restoreUser: input.restoreUser,
+    },
+  });
+
+  if (!result.ok) {
+    return NextResponse.json(
+      { error: result.error, retryable: "retryable" in result ? result.retryable : undefined },
+      { status: result.status },
+    );
   }
 
-  const now = new Date().toISOString();
-  const { data: auditRecord, error: auditError } = await auth.supabase.from("moderation_actions").insert({ admin_id: auth.user.id, action, target_type: report.target_type, target_id: report.target_id, report_id: report.id, note: input.note?.trim() || null }).select("id").single();
-  if (auditError) return NextResponse.json({ error: "The action completed, but its audit record could not be saved." }, { status: 500 });
-  const { data: updatedReport, error: updateError } = await auth.supabase.from("reports").update({ status: input.status, moderation_note: input.note?.trim() || null, reviewed_by: auth.user.id, reviewed_at: now, updated_at: now }).eq("id", report.id).select("id").maybeSingle();
-  if (updateError || !updatedReport) {
-    const { error: auditRollbackError } = await admin.from("moderation_actions").delete().eq("id", auditRecord.id);
-    return NextResponse.json({ error: auditRollbackError ? "The action completed, but the report status and audit rollback both failed." : "The action completed, but the report status could not be updated." }, { status: 500 });
-  }
   return NextResponse.json({ updated: true });
 }

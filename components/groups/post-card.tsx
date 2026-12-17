@@ -14,6 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import type { GroupPost, GroupRole, ProfileSummary } from "@/lib/groups/types";
 import { canModerate, initials, relativeTime } from "@/lib/groups/utils";
+import { safeStorageImageUrl } from "@/lib/supabase/storage-url";
 
 export function PostCard({
   post,
@@ -102,7 +103,10 @@ export function PostCard({
         </header>
         {error && <InlineError className="mt-3">{error}</InlineError>}
         {editing ? <div className="mt-4"><Textarea value={draft} onChange={(event) => setDraft(event.target.value)} rows={5} maxLength={5000} /><div className="mt-2 flex justify-end gap-2"><Button variant="ghost" size="sm" onClick={() => { setEditing(false); setDraft(post.content); }}><X />Cancel</Button><Button size="sm" onClick={() => void save()}><Save />Save</Button></div></div> : <p className="mt-4 whitespace-pre-wrap break-words text-[15px] leading-6">{post.content}</p>}
-        {post.image_url && <div className="relative mt-4 aspect-[16/10] overflow-hidden rounded-2xl bg-slate-900"><Image src={post.image_url} alt="Image shared with this post" fill sizes="(max-width: 768px) 100vw, 700px" className="object-cover" /></div>}
+        {(() => {
+          const postImageUrl = safeStorageImageUrl(post.image_url);
+          return postImageUrl ? <div className="relative mt-4 aspect-[16/10] overflow-hidden rounded-2xl bg-slate-900"><Image src={postImageUrl} alt="Image shared with this post" fill sizes="(max-width: 768px) 100vw, 700px" className="object-cover" /></div> : null;
+        })()}
       </div>
       <div className="flex items-center gap-1 border-t border-white/8 px-3 py-2">
         {isActiveMember ? <Button variant="ghost" size="sm" aria-label={`${post.viewer_has_liked ? "Unlike" : "Like"} post`} onClick={() => void toggleLike()} className={post.viewer_has_liked ? "text-lime-300" : ""}><Heart className={post.viewer_has_liked ? "fill-current" : ""} />{post.like_count} {post.like_count === 1 ? "like" : "likes"}</Button> : <span className="px-3 py-2 text-sm text-muted-foreground">{post.like_count} {post.like_count === 1 ? "like" : "likes"}</span>}

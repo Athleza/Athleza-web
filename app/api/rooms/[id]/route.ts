@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { rejectIfSuspended } from "@/lib/safety/suspended";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -18,6 +19,8 @@ export async function GET(
   if (authError || !authData.user) {
     return NextResponse.json({ error: "Authentication required." }, { status: 401 });
   }
+  const suspendedResponse = await rejectIfSuspended(supabase);
+  if (suspendedResponse) return suspendedResponse;
 
   const { data: conversation, error } = await supabase
     .from("conversations")
@@ -31,7 +34,7 @@ export async function GET(
     ? conversation.participant_high
     : conversation.participant_low;
   const { data: participant } = await supabase
-    .from("profiles")
+    .from("public_profiles")
     .select("id, display_name, avatar_url, city_name, country_name")
     .eq("id", participantId)
     .maybeSingle();
@@ -49,4 +52,3 @@ export async function GET(
     },
   });
 }
-

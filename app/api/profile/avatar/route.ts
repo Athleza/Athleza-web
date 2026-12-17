@@ -28,6 +28,16 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ error: "Authentication required." }, { status: 401 });
   }
 
+  const { data: isSuspended, error: suspensionError } = await supabase.rpc(
+    "is_current_user_suspended",
+  );
+  if (suspensionError) {
+    return NextResponse.json({ error: "Account status could not be verified." }, { status: 500 });
+  }
+  if (isSuspended) {
+    return NextResponse.json({ error: "Account suspended." }, { status: 403 });
+  }
+
   let body: { path?: unknown };
   try {
     body = await request.json();

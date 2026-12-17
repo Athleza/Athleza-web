@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 export default function sitemap(): MetadataRoute.Sitemap {
-  const base = process.env.APP_URL ?? "http://localhost:3000";
+  if (!process.env.APP_URL) throw new Error("APP_URL is not defined");
+  const base = process.env.APP_URL;
   return ["", "/login", "/register", "/terms", "/privacy", "/safety", "/contact"].map((path) => ({ url: `${base}${path}`, changeFrequency: "monthly" as const, priority: path === "" ? 1 : 0.5 }));
 }

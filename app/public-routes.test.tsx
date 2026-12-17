@@ -1,15 +1,33 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import TermsPage from "./terms/page";
 import PrivacyPage from "./privacy/page";
 import SafetyPage from "./safety/page";
 import ContactPage from "./contact/page";
+
 describe("public launch routes", () => {
-  for (const [name, Page] of [["Terms", TermsPage], ["Privacy", PrivacyPage], ["Safety", SafetyPage], ["Contact", ContactPage]] as const) {
+  const originalEnv = { ...process.env };
+
+  beforeEach(() => {
+    process.env.LEGAL_OWNER_NAME = "Athlink Test Owner";
+    process.env.SUPPORT_CONTACT = "support@example.invalid";
+    process.env.PRIVACY_CONTACT = "privacy@example.invalid";
+  });
+
+  afterEach(() => {
+    process.env = { ...originalEnv };
+  });
+
+  for (const [name, Page, heading] of [
+    ["Terms", TermsPage, /terms of service/i],
+    ["Privacy", PrivacyPage, /privacy notice/i],
+    ["Safety", SafetyPage, /safety and community guidelines/i],
+    ["Contact", ContactPage, /contact/i],
+  ] as const) {
     it(`renders ${name}`, () => {
       render(<Page />);
-      expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
-      expect(screen.getByText(/qualified legal professional/i)).toBeInTheDocument();
+      expect(screen.getByRole("heading", { level: 1, name: heading })).toBeInTheDocument();
+      expect(screen.getByRole("navigation", { name: /legal and safety pages/i })).toBeInTheDocument();
     });
   }
 });

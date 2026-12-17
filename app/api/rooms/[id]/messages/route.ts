@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
 
 import { DIRECT_MESSAGE_PAGE_SIZE } from "@/lib/messages/constants";
+import { rejectIfSuspended } from "@/lib/safety/suspended";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { validateDirectMessage } from "@/lib/messages/validation";
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const ISO_TIMESTAMP_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
 
 export async function GET(
   request: Request,
@@ -19,6 +21,8 @@ export async function GET(
   if (authError || !authData.user) {
     return NextResponse.json({ error: "Authentication required." }, { status: 401 });
   }
+  const suspendedResponse = await rejectIfSuspended(supabase);
+  if (suspendedResponse) return suspendedResponse;
 
   const { data: conversation } = await supabase
     .from("conversations")
@@ -33,7 +37,16 @@ export async function GET(
   const separator = cursor?.lastIndexOf("|") ?? -1;
   const before = separator > 0 ? cursor!.slice(0, separator) : null;
   const beforeId = separator > 0 ? cursor!.slice(separator + 1) : null;
-  if (cursor && (!before || !beforeId || Number.isNaN(Date.parse(before)) || !UUID_PATTERN.test(beforeId))) {
+  if (
+    cursor
+    && (
+      !before
+      || !beforeId
+      || !ISO_TIMESTAMP_PATTERN.test(before)
+      || Number.isNaN(Date.parse(before))
+      || !UUID_PATTERN.test(beforeId)
+    )
+  ) {
     return NextResponse.json({ error: "Invalid pagination cursor." }, { status: 400 });
   }
   let query = supabase
@@ -125,6 +138,8 @@ export async function POST(
   if (authError || !authData.user) {
     return NextResponse.json({ error: "Authentication required." }, { status: 401 });
   }
+  const suspendedResponse = await rejectIfSuspended(supabase);
+  if (suspendedResponse) return suspendedResponse;
   let input: unknown;
   try {
     input = await request.json();

@@ -19,6 +19,7 @@ import { InlineError } from "@/components/ui/inline-error";
 import { GROUP_POST_IMAGE_REFRESH_MS, GROUP_POST_IMAGE_SIGNED_URL_TTL_SECONDS, POST_PAGE_SIZE } from "@/lib/groups/constants";
 import type { Group, GroupPost, GroupRole, MembershipSummary, ProfileSummary } from "@/lib/groups/types";
 import { groupPostImagePath, relativeTime } from "@/lib/groups/utils";
+import { safeStorageImageUrl } from "@/lib/supabase/storage-url";
 
 type DetailTab = "feed" | "about" | "members";
 
@@ -66,7 +67,7 @@ export function GroupDetail() {
     const authorIds = [...new Set(rows.map((post) => post.author_id))];
     const postIds = rows.map((post) => post.id);
     const [{ data: profiles }, { data: memberRoles }, { data: likes }] = await Promise.all([
-      authorIds.length ? supabase.from("profiles").select("id, display_name, avatar_url").in("id", authorIds) : Promise.resolve({ data: [] }),
+      authorIds.length ? supabase.from("public_profiles").select("id, display_name, avatar_url").in("id", authorIds) : Promise.resolve({ data: [] }),
       authorIds.length ? supabase.from("group_members").select("user_id, role").eq("group_id", groupId).eq("status", "active").in("user_id", authorIds) : Promise.resolve({ data: [] }),
       postIds.length ? supabase.from("group_post_likes").select("post_id").eq("user_id", user.id).in("post_id", postIds) : Promise.resolve({ data: [] }),
     ]);
@@ -138,7 +139,7 @@ export function GroupDetail() {
     }
     const loadedGroup = groupData as Group;
     setGroup(loadedGroup); setMembership((membershipData as MembershipSummary | null) ?? null); setCurrentProfile((profileData as ProfileSummary | null) ?? null);
-    const { data: ownerData } = await supabase.from("profiles").select("id, display_name, avatar_url").eq("id", loadedGroup.owner_id).maybeSingle();
+    const { data: ownerData } = await supabase.from("public_profiles").select("id, display_name, avatar_url").eq("id", loadedGroup.owner_id).maybeSingle();
     setOwnerProfile((ownerData as ProfileSummary | null) ?? null);
     setIsLoading(false);
   }, [groupId, isAuthLoading, router, supabase, user]);
@@ -245,6 +246,7 @@ export function GroupDetail() {
   if (!group) return <main className="grid min-h-[70svh] place-items-center px-4"><EmptyState icon={accessDenied ? LockKeyhole : ShieldAlert} title={accessDenied ? "This group is private" : "Group not found"} description={accessDenied ? "Only active members can view this private group. If you requested access, an admin must approve it first." : "It may have been deleted or the link is no longer valid."} action={<Button nativeButton={false} render={<Link href="/groups" />}><ArrowLeft />Browse groups</Button>} className="rounded-3xl border border-white/10 px-8" /></main>;
 
   const privateLocked = group.privacy === "private" && !isActiveMember;
+  const coverUrl = safeStorageImageUrl(group.cover_image_url);
   const imageWarning = searchParams.get("imageWarning");
   return (
     <main className="min-h-svh bg-transparent pb-16">
@@ -252,7 +254,7 @@ export function GroupDetail() {
         <Button nativeButton={false} render={<Link href="/groups" />} variant="ghost"><ArrowLeft />All groups</Button>
         <header className="relative mt-4 overflow-hidden rounded-3xl border border-white/10 bg-surface shadow-elevated">
           <div className="relative h-52 bg-gradient-to-br from-lime-300/15 via-cyan-400/10 to-slate-950 sm:h-72">
-            {group.cover_image_url && <Image src={group.cover_image_url} alt={`${group.name} cover`} fill priority sizes="100vw" className="object-cover" />}
+            {coverUrl && <Image src={coverUrl} alt={`${group.name} cover`} fill priority sizes="100vw" className="object-cover" />}
             <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/35 to-transparent" />
           </div>
           <div className="relative px-5 pb-6 sm:px-8 sm:pb-8">

@@ -11,6 +11,7 @@ import { MembershipButton } from "@/components/groups/membership-button";
 import { Button } from "@/components/ui/button";
 import type { Group, MembershipSummary } from "@/lib/groups/types";
 import { relativeTime } from "@/lib/groups/utils";
+import { safeStorageImageUrl } from "@/lib/supabase/storage-url";
 
 export function GroupCard({
   group,
@@ -24,6 +25,7 @@ export function GroupCard({
   onMembershipChange: (membership: MembershipSummary | null) => void;
 }) {
   const reducedMotion = useReducedMotion();
+  const coverUrl = safeStorageImageUrl(group.cover_image_url);
   return (
     <motion.article
       initial={reducedMotion ? false : { opacity: 0, y: 14 }}
@@ -33,7 +35,7 @@ export function GroupCard({
       className="group overflow-hidden rounded-3xl border border-white/10 bg-surface/85 shadow-surface transition-shadow hover:shadow-elevated"
     >
       <Link href={`/groups/${group.id}`} className="relative block h-28 overflow-hidden bg-gradient-to-br from-lime-300/15 via-cyan-400/10 to-slate-900">
-        {group.cover_image_url && <Image src={group.cover_image_url} alt="" fill sizes="(max-width: 768px) 100vw, 33vw" className="object-cover transition duration-500 group-hover:scale-[1.03]" />}
+        {coverUrl && <Image src={coverUrl} alt="" fill sizes="(max-width: 768px) 100vw, 33vw" className="object-cover transition duration-500 group-hover:scale-[1.03]" />}
         <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 to-transparent" />
         <GroupAvatar name={group.name} url={group.avatar_url} size="lg" className="absolute -bottom-7 left-5" />
       </Link>

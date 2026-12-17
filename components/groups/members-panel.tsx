@@ -43,7 +43,7 @@ export function MembersPanel({
     const rows = data ?? [];
     const ids = rows.map((row) => row.user_id);
     const [{ data: profiles }, { data: sports }] = await Promise.all([
-      ids.length ? supabase.from("profiles").select("id, display_name, avatar_url, city_name, country_name").in("id", ids) : Promise.resolve({ data: [] }),
+      ids.length ? supabase.from("public_profiles").select("id, display_name, avatar_url, city_name, country_name").in("id", ids) : Promise.resolve({ data: [] }),
       ids.length ? supabase.from("user_sports").select("user_id, sport_name").in("user_id", ids) : Promise.resolve({ data: [] }),
     ]);
     const profileMap = new Map((profiles ?? []).map((profile) => [profile.id, profile as ProfileSummary]));

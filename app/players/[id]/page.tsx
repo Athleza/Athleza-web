@@ -5,19 +5,20 @@ import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
+import { ProfileShield } from "@/components/safety/profile-shield";
 import { ReportDialog } from "@/components/safety/report-dialog";
+import { safeStorageImageUrl } from "@/lib/supabase/storage-url";
 
 type ProfileRow = {
   id: string;
   display_name: string | null;
   avatar_url: string | null;
-  birth_date: string | null;
+  age: number | null;
   bio: string | null;
   city_name: string | null;
   country_name: string | null;
   languages: string[] | null;
   looking_for: string[] | null;
-  profile_visibility: string | null;
 };
 
 type SportRow = {
@@ -152,11 +153,11 @@ export default function PublicPlayerPage() {
           existingConnection.receiver_id === authenticatedUserId
         );
       }
-      const { data: profileData, error: profileError } =
-        await supabase
-          .from("profiles")
-          .select(
-            `
+      const isOwnProfile = playerId === authenticatedUserId;
+      const profileResult = isOwnProfile
+        ? await supabase
+            .from("profiles")
+            .select(`
               id,
               display_name,
               avatar_url,
@@ -165,12 +166,26 @@ export default function PublicPlayerPage() {
               city_name,
               country_name,
               languages,
-              looking_for,
-              profile_visibility
-            `
-          )
-          .eq("id", playerId)
-          .maybeSingle();
+              looking_for
+            `)
+            .eq("id", playerId)
+            .maybeSingle()
+        : await supabase
+            .from("public_profiles")
+            .select(`
+              id,
+              display_name,
+              avatar_url,
+              age,
+              bio,
+              city_name,
+              country_name,
+              languages,
+              looking_for
+            `)
+            .eq("id", playerId)
+            .maybeSingle();
+      const { data: profileData, error: profileError } = profileResult;
 
       if (profileError) {
         setMessage("This athlete profile could not be loaded. Please try again.");
@@ -184,14 +199,19 @@ export default function PublicPlayerPage() {
         return;
       }
 
-      if (
-        profileData.profile_visibility !== "public" &&
-        profileData.id !== authenticatedUserId
-      ) {
-        setMessage("This profile is not public.");
-        setIsLoading(false);
-        return;
-      }
+      const profileWithAge: ProfileRow = isOwnProfile
+        ? {
+            id: profileData.id,
+            display_name: profileData.display_name,
+            avatar_url: profileData.avatar_url,
+            age: calculateAge((profileData as { birth_date: string | null }).birth_date) ?? null,
+            bio: profileData.bio,
+            city_name: profileData.city_name,
+            country_name: profileData.country_name,
+            languages: profileData.languages,
+            looking_for: profileData.looking_for,
+          }
+        : profileData as ProfileRow;
 
       const { data: sportsData, error: sportsError } =
         await supabase
@@ -230,7 +250,7 @@ export default function PublicPlayerPage() {
         return;
       }
 
-      setProfile(profileData);
+      setProfile(profileWithAge);
       setSports(sportsData || []);
       setAvailability(availabilityData || []);
       setIsLoading(false);
@@ -239,7 +259,7 @@ export default function PublicPlayerPage() {
     loadPlayer();
   }, [isAuthLoading, playerId, router, supabase, user]);
 
-  const age = calculateAge(profile?.birth_date || null);
+  const age = profile?.age ?? undefined;
 
   const displayName = profile?.display_name || "Athlete";
 
@@ -377,6 +397,8 @@ export default function PublicPlayerPage() {
     );
   }
 
+  const avatarSrc = safeStorageImageUrl(profile.avatar_url);
+
   return (
     <main className="min-h-screen bg-slate-950 text-white">
       <section className="mx-auto max-w-6xl px-6 py-14">
@@ -387,20 +409,32 @@ export default function PublicPlayerPage() {
           ← Back to Discover
         </Link>
 
-        <div className="mt-8 overflow-hidden rounded-[2rem] border border-white/10 bg-slate-900">
-          <div className="relative min-h-64 bg-gradient-to-br from-slate-800 via-slate-900 to-slate-950">
-            <div className="flex min-h-64 items-center justify-center">
-              <div className="flex h-40 w-40 items-center justify-center overflow-hidden rounded-full border-4 border-white/10 bg-slate-800 shadow-2xl shadow-black/30">
-                {profile.avatar_url ? (
-                  <Image
-                    src={profile.avatar_url}
-                    alt={`${displayName} profile`}
-                    width={160}
-                    height={160}
-                    unoptimized
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
+        <ProfileShield enabled={!isOwnProfile}>
+          <div className="mt-8 overflow-hidden rounded-[2rem] border border-white/10 bg-slate-900">
+            <div className="relative min-h-64 bg-gradient-to-br from-slate-800 via-slate-900 to-slate-950">
+              <div className="flex min-h-64 items-center justify-center">
+                <div className="relative flex h-40 w-40 items-center justify-center overflow-hidden rounded-full border-4 border-white/10 bg-slate-800 shadow-2xl shadow-black/30">
+                  {avatarSrc ? (
+                    <>
+                      <Image
+                        src={avatarSrc}
+                        alt={`${displayName} profile`}
+                        width={160}
+                        height={160}
+                        unoptimized
+                        draggable={false}
+                        className="pointer-events-none h-full w-full object-cover select-none"
+                      />
+                      {!isOwnProfile && (
+                        <div
+                          aria-hidden="true"
+                          className="absolute inset-0"
+                          onContextMenu={(event) => event.preventDefault()}
+                          onDragStart={(event) => event.preventDefault()}
+                        />
+                      )}
+                    </>
+                  ) : (
                   <span className="text-5xl font-bold text-lime-400">
                     {getInitials(displayName)}
                   </span>
@@ -689,6 +723,7 @@ export default function PublicPlayerPage() {
             </div>
           </div>
         </div>
+        </ProfileShield>
       </section>
     </main>
   );

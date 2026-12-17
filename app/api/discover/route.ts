@@ -3,7 +3,10 @@ import type { PostgrestError } from "@supabase/supabase-js";
 
 import type { PlayerCardData } from "@/components/PlayerCard";
 import { requestId, serverLog } from "@/lib/observability/logger";
+import { rejectIfSuspended } from "@/lib/safety/suspended";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+
+const DISCOVER_MAX_LIMIT = 50;
 
 type CurrentProfile = {
   languages: string[] | null;
@@ -14,7 +17,7 @@ type DiscoverProfile = {
   id: string;
   display_name: string | null;
   avatar_url: string | null;
-  birth_date: string | null;
+  age: number | null;
   bio: string | null;
   city_name: string | null;
   country_name: string | null;
@@ -41,7 +44,7 @@ const DISCOVER_PROFILE_COLUMNS = `
   id,
   display_name,
   avatar_url,
-  birth_date,
+  age,
   bio,
   city_name,
   country_name,
@@ -115,26 +118,6 @@ function eligibleProfileIds(value: unknown): string[] | null {
   return [...new Set(ids)];
 }
 
-function calculateAge(birthDate: string | null) {
-  if (!birthDate) return undefined;
-
-  const birth = new Date(birthDate);
-  if (Number.isNaN(birth.getTime())) return undefined;
-
-  const today = new Date();
-  let age = today.getFullYear() - birth.getFullYear();
-  const monthDifference = today.getMonth() - birth.getMonth();
-
-  if (
-    monthDifference < 0 ||
-    (monthDifference === 0 && today.getDate() < birth.getDate())
-  ) {
-    age -= 1;
-  }
-
-  return age;
-}
-
 function calculateMatchPercentage(
   sharedSports: number,
   sharedLanguages: number,
@@ -197,7 +180,7 @@ function buildPlayers(
       id: profile.id,
       displayName: profile.display_name || "Unknown",
       profileImageUrl: profile.avatar_url || undefined,
-      age: calculateAge(profile.birth_date),
+      age: profile.age ?? undefined,
       city: profile.city_name || "",
       country: profile.country_name || "",
       distanceKm: undefined,
@@ -245,6 +228,21 @@ export async function GET(request: Request) {
     );
   }
 
+  const suspendedResponse = await rejectIfSuspended(supabase, {
+    "x-request-id": correlationId,
+  });
+  if (suspendedResponse) return suspendedResponse;
+
+  const searchParams = new URL(request.url).searchParams;
+  const requestedLimit = Number(searchParams.get("limit") ?? DISCOVER_MAX_LIMIT);
+  const limit = Number.isFinite(requestedLimit)
+    ? Math.min(Math.max(Math.trunc(requestedLimit), 1), DISCOVER_MAX_LIMIT)
+    : DISCOVER_MAX_LIMIT;
+  const requestedOffset = Number(searchParams.get("offset") ?? 0);
+  const offset = Number.isFinite(requestedOffset)
+    ? Math.max(Math.trunc(requestedOffset), 0)
+    : 0;
+
   const [currentProfileResult, currentSportsResult, eligibilityResult, profilesResult] =
     await Promise.all([
       supabase
@@ -258,10 +256,11 @@ export async function GET(request: Request) {
         .eq("user_id", user.id),
       supabase.rpc("list_eligible_connection_profile_ids"),
       supabase
-        .from("profiles")
+        .from("public_profiles")
         .select(DISCOVER_PROFILE_COLUMNS)
-        .eq("profile_visibility", "public")
-        .neq("id", user.id),
+        .neq("id", user.id)
+        .order("id", { ascending: true })
+        .range(offset, offset + limit),
     ]);
 
   if (currentProfileResult.error) {
@@ -337,7 +336,10 @@ export async function GET(request: Request) {
   }
 
   const eligibleIdSet = new Set(eligibleIds);
-  const visibleProfiles = profilesResult.data.filter((profile) =>
+  const rawProfiles = profilesResult.data;
+  const hasMore = rawProfiles.length > limit;
+  const pagedProfiles = rawProfiles.slice(0, limit);
+  const visibleProfiles = pagedProfiles.filter((profile) =>
     eligibleIdSet.has(profile.id),
   );
   const visibleProfileIds = visibleProfiles.map((profile) => profile.id);
@@ -375,6 +377,8 @@ export async function GET(request: Request) {
       discover: {
         players,
         resultCount: players.length,
+        hasMore,
+        nextOffset: hasMore ? offset + limit : null,
         eligibilitySource,
       },
       requestId: correlationId,

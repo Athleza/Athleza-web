@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
+import { safeStorageImageUrl } from "@/lib/supabase/storage-url";
 
 export type PlayerCardData = {
   id: string;
@@ -119,20 +120,29 @@ export default function PlayerCard({ player }: PlayerCardProps) {
 
   const visibleSports = player.sports.slice(0, 3);
   const remainingSportsCount = Math.max(player.sports.length - 3, 0);
+  const profileImageSrc = safeStorageImageUrl(player.profileImageUrl);
 
   return (
     <article className="group overflow-hidden rounded-[2rem] border border-white/10 bg-slate-900 shadow-xl shadow-black/10 transition duration-300 hover:-translate-y-1 hover:border-lime-400/40 hover:shadow-2xl hover:shadow-lime-400/5">
       {/* Profile image */}
-      <div className="relative aspect-[4/3] overflow-hidden bg-slate-800">
-        {player.profileImageUrl ? (
-          <Image
-            src={player.profileImageUrl}
-            alt={`${player.displayName} profile`}
-            fill
-            unoptimized
-            sizes="(min-width: 1280px) 33vw, (min-width: 768px) 50vw, 100vw"
-            className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
-          />
+      <div
+        className="relative aspect-[4/3] overflow-hidden bg-slate-800 select-none [-webkit-touch-callout:none]"
+        onContextMenu={(event) => event.preventDefault()}
+        onDragStart={(event) => event.preventDefault()}
+      >
+        {profileImageSrc ? (
+          <>
+            <Image
+              src={profileImageSrc}
+              alt={`${player.displayName} profile`}
+              fill
+              unoptimized
+              draggable={false}
+              sizes="(min-width: 1280px) 33vw, (min-width: 768px) 50vw, 100vw"
+              className="pointer-events-none h-full w-full object-cover transition duration-500 select-none group-hover:scale-[1.03]"
+            />
+            <div aria-hidden="true" className="absolute inset-0" />
+          </>
         ) : (
           <div className="flex h-full items-center justify-center bg-gradient-to-br from-slate-800 to-slate-950">
             <div className="flex h-28 w-28 items-center justify-center rounded-full bg-lime-400 text-4xl font-bold text-slate-950 shadow-xl shadow-lime-400/10">
