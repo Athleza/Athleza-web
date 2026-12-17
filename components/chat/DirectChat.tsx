@@ -25,6 +25,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
+import { MEMBER_FALLBACK_NAME } from "@/lib/site-config";
 import { cn } from "@/lib/utils";
 
 export type ChatMessage = {
@@ -47,7 +48,7 @@ type ConversationHeaderProps = {
 };
 
 export function ConversationHeader({ otherUser }: ConversationHeaderProps) {
-  const name = otherUser?.display_name || "Athlink member";
+  const name = otherUser?.display_name || MEMBER_FALLBACK_NAME;
 
   return (
     <header className="sticky top-0 z-20 flex shrink-0 items-center gap-3 border-b border-white/10 bg-slate-950/85 px-3 py-3 backdrop-blur-xl sm:px-5">

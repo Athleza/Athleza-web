@@ -15,6 +15,7 @@ import {
   type InboxConversation,
 } from "@/lib/messages/get-message-inbox";
 import { useAuth } from "@/hooks/use-auth";
+import { APP_NAME } from "@/lib/site-config";
 
 export default function MessagesPage() {
   const router = useRouter();
@@ -69,7 +70,7 @@ export default function MessagesPage() {
             Messages
           </h1>
           <p className="mt-2 text-sm text-muted-foreground sm:text-base">
-            Keep in touch with your Athlink connections.
+            Keep in touch with your {APP_NAME} connections.
           </p>
         </header>
 

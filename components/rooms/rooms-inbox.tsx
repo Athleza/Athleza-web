@@ -8,6 +8,7 @@ import { MessageInbox, MessageInboxLoading } from "@/components/messages/message
 import { EmptyState } from "@/components/ui/empty-state";
 import { Surface } from "@/components/ui/surface";
 import { useAuth } from "@/hooks/use-auth";
+import { APP_NAME } from "@/lib/site-config";
 import type { InboxConversation } from "@/lib/messages/get-message-inbox";
 import {
   MESSAGES_READ_EVENT,
@@ -168,7 +169,7 @@ export function RoomsInbox() {
         <header className="mb-6 sm:mb-8">
           <p className="text-sm font-semibold tracking-wide text-primary">Direct conversations</p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">Rooms</h1>
-          <p className="mt-2 text-sm text-muted-foreground sm:text-base">Keep in touch with your Athlink connections.</p>
+          <p className="mt-2 text-sm text-muted-foreground sm:text-base">Keep in touch with your {APP_NAME} connections.</p>
         </header>
         {isLoading ? <MessageInboxLoading /> : error ? (
           <Surface variant="glass">

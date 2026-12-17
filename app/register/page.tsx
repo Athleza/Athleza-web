@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { FormEvent, useState } from "react";
+import { APP_NAME } from "@/lib/site-config";
 
 export default function RegisterPage() {
   const [message, setMessage] = useState("");
@@ -98,7 +99,7 @@ if (!isValidDate) {
       <div className="mx-auto max-w-6xl">
         <header className="flex items-center justify-between">
           <Link href="/" className="text-2xl font-bold tracking-tight">
-            Athlink
+            {APP_NAME}
           </Link>
 
           <Link
@@ -112,7 +113,7 @@ if (!isValidDate) {
         <section className="grid gap-12 py-16 lg:grid-cols-2 lg:items-start">
           <div className="pt-6">
             <p className="text-sm font-semibold uppercase tracking-[0.25em] text-lime-400">
-              Join Athlink
+              Join {APP_NAME}
             </p>
 
             <h1 className="mt-5 max-w-xl text-4xl font-bold leading-tight sm:text-5xl">
@@ -382,7 +383,7 @@ if (!isValidDate) {
                   />
 
                   <span>
-                    I would like to receive Athlink news and offers by email.
+                    I would like to receive {APP_NAME} news and offers by email.
                   </span>
                 </label>
               </div>

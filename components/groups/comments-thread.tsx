@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { COMMENT_PAGE_SIZE, GROUP_COMMENT_MAX } from "@/lib/groups/constants";
 import type { GroupComment, GroupRole, ProfileSummary } from "@/lib/groups/types";
 import { canModerate, initials, relativeTime } from "@/lib/groups/utils";
+import { MEMBER_FALLBACK_NAME } from "@/lib/site-config";
 
 export function CommentsThread({
   supabase,
@@ -181,7 +182,7 @@ export function CommentsThread({
               <div className="flex gap-2.5">
                 <Link href={`/players/${comment.author_id}`} className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/8 text-xs font-bold text-lime-300">{initials(comment.author?.display_name ?? "Athlete")}</Link>
                 <div className="min-w-0 flex-1 rounded-2xl bg-white/5 px-3 py-2">
-                  <div className="flex items-center gap-2 text-xs"><Link href={`/players/${comment.author_id}`} className="font-semibold hover:text-lime-300">{comment.author?.display_name ?? "Athlink member"}</Link><time className="text-muted-foreground" dateTime={comment.created_at}>{relativeTime(comment.created_at)}</time></div>
+                  <div className="flex items-center gap-2 text-xs"><Link href={`/players/${comment.author_id}`} className="font-semibold hover:text-lime-300">{comment.author?.display_name ?? MEMBER_FALLBACK_NAME}</Link><time className="text-muted-foreground" dateTime={comment.created_at}>{relativeTime(comment.created_at)}</time></div>
                   {editingId === comment.id ? <div className="mt-2"><Textarea aria-label="Edit comment" value={editDraft} maxLength={GROUP_COMMENT_MAX} rows={2} onChange={(event) => setEditDraft(event.target.value)} /><div className="mt-1 flex justify-end gap-1"><Button size="xs" variant="ghost" onClick={() => setEditingId(null)}><X />Cancel</Button><Button size="xs" onClick={() => void saveEdit(comment)}><Save />Save</Button></div></div> : <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-5">{comment.content}</p>}
                 </div>
               </div>

@@ -15,6 +15,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import type { GroupPost, GroupRole, ProfileSummary } from "@/lib/groups/types";
 import { canModerate, initials, relativeTime } from "@/lib/groups/utils";
 import { safeStorageImageUrl } from "@/lib/supabase/storage-url";
+import { MEMBER_FALLBACK_NAME } from "@/lib/site-config";
 
 export function PostCard({
   post,
@@ -97,7 +98,7 @@ export function PostCard({
         <header className="flex items-start justify-between gap-3">
           <div className="flex min-w-0 gap-3">
             <Link href={`/players/${post.author_id}`} className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-lime-300/15 text-sm font-bold text-lime-300">{initials(post.author?.display_name ?? "Athlete")}</Link>
-            <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><Link href={`/players/${post.author_id}`} className="truncate font-semibold hover:text-lime-300">{post.author?.display_name ?? "Athlink member"}</Link>{post.author_role && post.author_role !== "member" && <span className="rounded-full bg-cyan-300/10 px-2 py-0.5 text-[10px] font-semibold uppercase text-cyan-200">{post.author_role}</span>}{post.is_pinned && <span className="inline-flex items-center gap-1 text-xs text-lime-300"><Pin className="size-3" />Pinned</span>}</div><time dateTime={post.created_at} className="text-xs text-muted-foreground">{relativeTime(post.created_at)}{post.updated_at !== post.created_at ? " · edited" : ""}</time></div>
+            <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><Link href={`/players/${post.author_id}`} className="truncate font-semibold hover:text-lime-300">{post.author?.display_name ?? MEMBER_FALLBACK_NAME}</Link>{post.author_role && post.author_role !== "member" && <span className="rounded-full bg-cyan-300/10 px-2 py-0.5 text-[10px] font-semibold uppercase text-cyan-200">{post.author_role}</span>}{post.is_pinned && <span className="inline-flex items-center gap-1 text-xs text-lime-300"><Pin className="size-3" />Pinned</span>}</div><time dateTime={post.created_at} className="text-xs text-muted-foreground">{relativeTime(post.created_at)}{post.updated_at !== post.created_at ? " · edited" : ""}</time></div>
           </div>
           {authorized && <DropdownMenu><DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Post actions" disabled={isDeleting} />}><MoreHorizontal /></DropdownMenuTrigger><DropdownMenuContent align="end">{post.author_id === userId && <DropdownMenuItem onClick={() => setEditing(true)}>Edit post</DropdownMenuItem>}{canModerate(viewerRole) && <DropdownMenuItem onClick={() => void togglePin()}>{post.is_pinned ? "Unpin post" : "Pin post"}</DropdownMenuItem>}<DropdownMenuItem variant="destructive" disabled={isDeleting} onClick={() => void remove()}><Trash2 />{isDeleting ? "Deleting…" : "Delete post"}</DropdownMenuItem></DropdownMenuContent></DropdownMenu>}
         </header>

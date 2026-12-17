@@ -1,11 +1,12 @@
 import Link from "next/link";
+import { APP_NAME } from "@/lib/site-config";
 
 export default function Home() {
   return (
     <main className="min-h-screen bg-slate-950 text-white">
       <header className="mx-auto flex max-w-7xl items-center justify-between px-6 py-6">
         <div className="text-2xl font-bold tracking-tight">
-          Athlink
+          {APP_NAME}
         </div>
 
         <nav className="hidden items-center gap-8 text-sm text-slate-300 md:flex">
@@ -34,7 +35,7 @@ export default function Home() {
   href="/register"
   className="rounded-full bg-lime-400 px-5 py-2 text-sm font-semibold text-slate-950 transition hover:bg-lime-300"
 >
-  Join Athlink
+  Join {APP_NAME}
 </Link>
         </div>
       </header>
@@ -214,7 +215,7 @@ export default function Home() {
             Controls for a respectful sports community
           </h2>
           <p className="mt-4 max-w-2xl leading-7 text-slate-400">
-            Athlink includes connection-only direct messaging, blocking,
+            {APP_NAME} includes connection-only direct messaging, blocking,
             reporting, and moderation tools.
           </p>
           <Link href="/safety" className="mt-6 inline-flex font-semibold text-lime-300 hover:text-lime-200">
@@ -222,6 +223,19 @@ export default function Home() {
           </Link>
         </div>
       </section>
+
+      <footer className="border-t border-white/10 bg-slate-950">
+        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-6 py-10 text-sm text-slate-400 sm:flex-row sm:items-center sm:justify-between">
+          <p>{APP_NAME} · Free, non-commercial community beta (18+)</p>
+          <nav aria-label="Legal and safety footer" className="flex flex-wrap gap-5 text-slate-300">
+            <Link href="/terms" className="transition hover:text-lime-300">Terms</Link>
+            <Link href="/privacy" className="transition hover:text-lime-300">Privacy</Link>
+            <Link href="/safety" className="transition hover:text-lime-300">Safety</Link>
+            <Link href="/mentions-legales" className="transition hover:text-lime-300">Legal Notice</Link>
+            <Link href="/contact" className="transition hover:text-lime-300">Contact</Link>
+          </nav>
+        </div>
+      </footer>
     </main>
   );
 }

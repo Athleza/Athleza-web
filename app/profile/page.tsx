@@ -11,6 +11,7 @@ import {
 import { useRouter } from "next/navigation";
 
 import { useAuth } from "@/hooks/use-auth";
+import { APP_NAME } from "@/lib/site-config";
 import Cropper from "react-easy-crop";
 import type { Area, Point } from "react-easy-crop";
 
@@ -742,7 +743,7 @@ export default function ProfilePage() {
                   }
                   className="w-full rounded-xl border border-white/10 bg-slate-900 px-4 py-3 outline-none focus:border-lime-400"
                 >
-                  <option value="public">Visible to Athlink members</option>
+                  <option value="public">Visible to {APP_NAME} members</option>
                   <option value="connections">Connections only</option>
                   <option value="private">Private</option>
                 </select>

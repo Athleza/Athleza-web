@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { InlineError } from "@/components/ui/inline-error";
 import { LoadingState } from "@/components/ui/loading-state";
 import { useAuth } from "@/hooks/use-auth";
+import { APP_NAME } from "@/lib/site-config";
 
 type DashboardProfile = {
   display_name: string | null;
@@ -211,7 +212,7 @@ export default function DashboardPage() {
       <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14">
         <div className="rounded-3xl border border-white/10 bg-white/5 p-6 sm:p-8">
           <p className="text-sm font-semibold uppercase tracking-[0.25em] text-lime-400">
-            Welcome to Athlink
+            Welcome to {APP_NAME}
           </p>
 
           <h1 className="mt-4 text-3xl font-bold sm:text-4xl">

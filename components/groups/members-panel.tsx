@@ -11,6 +11,7 @@ import { InlineError } from "@/components/ui/inline-error";
 import { MEMBER_PAGE_SIZE } from "@/lib/groups/constants";
 import type { GroupMember, GroupRole, ProfileSummary } from "@/lib/groups/types";
 import { canManageMembers, initials } from "@/lib/groups/utils";
+import { MEMBER_FALLBACK_NAME } from "@/lib/site-config";
 
 export function MembersPanel({
   supabase,
@@ -78,7 +79,7 @@ export function MembersPanel({
       {error && <InlineError className="mb-4">{error}</InlineError>}
       {members.length === 0 ? <EmptyState icon={UserRoundX} title="No members to show" description="Active members and pending requests will appear here." /> : <div className="grid gap-3 sm:grid-cols-2">
         {members.map((member) => {
-          const name = member.profile?.display_name ?? "Athlink member";
+          const name = member.profile?.display_name ?? MEMBER_FALLBACK_NAME;
           return <article key={member.id} className="rounded-2xl border border-white/10 bg-white/5 p-4">
             <div className="flex items-start gap-3">
               <Link href={`/players/${member.user_id}`} className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-lime-300/15 font-bold text-lime-300">{initials(name)}</Link>

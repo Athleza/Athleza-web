@@ -1,6 +1,7 @@
 import { LogOut } from "lucide-react";
 
 import { BrandLink } from "@/components/layout/navbar/brand-link";
+import { APP_NAME } from "@/lib/site-config";
 import { MessagesButton } from "@/components/layout/navbar/messages-button";
 import { NavLinks } from "@/components/layout/navbar/nav-links";
 import type { NavigationItem } from "@/components/layout/navbar/navigation-items";
@@ -26,7 +27,7 @@ export function DesktopNavbar(props: DesktopNavbarProps) {
       <div className="flex items-center gap-1 justify-self-end">
         <MessagesButton unreadCount={props.unreadCount} />
         {props.showLogout && (
-          <Button variant="ghost" size="sm" onClick={props.onLogout} aria-label="Log out of Athlink">
+          <Button variant="ghost" size="sm" onClick={props.onLogout} aria-label={`Log out of ${APP_NAME}`}>
             <LogOut aria-hidden="true" data-icon="inline-start" />
             Log out
           </Button>

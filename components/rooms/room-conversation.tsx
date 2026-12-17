@@ -25,6 +25,7 @@ import {
   type MessagesReadEventDetail,
 } from "@/lib/messages/constants";
 import { cn } from "@/lib/utils";
+import { MEMBER_FALLBACK_NAME } from "@/lib/site-config";
 
 type Participant = {
   id: string;
@@ -393,7 +394,7 @@ export function RoomConversation() {
     }
   }
 
-  const name = participant?.display_name ?? "Athlink member";
+  const name = participant?.display_name ?? MEMBER_FALLBACK_NAME;
   if (isLoading || isAuthLoading) {
     return <main className="grid min-h-[70svh] place-items-center text-muted-foreground"><LoaderCircle className="size-5 animate-spin" />Loading conversation…</main>;
   }

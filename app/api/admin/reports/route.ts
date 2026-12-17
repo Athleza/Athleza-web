@@ -3,6 +3,7 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { executeModerationAction } from "@/lib/safety/moderation";
 import { UUID_PATTERN } from "@/lib/safety/validation";
+import { MEMBER_FALLBACK_NAME } from "@/lib/site-config";
 
 async function authorize() {
   const supabase = await createServerSupabaseClient();
@@ -48,7 +49,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Report context could not be loaded." }, { status: 500 });
   }
   const contextById = new Map<string, string>();
-  for (const profile of users.data ?? []) contextById.set(profile.id, profile.display_name || "Athlink member");
+  for (const profile of users.data ?? []) contextById.set(profile.id, profile.display_name || MEMBER_FALLBACK_NAME);
   for (const group of groups.data ?? []) contextById.set(group.id, group.name);
   for (const item of [...(posts.data ?? []), ...(comments.data ?? []), ...(messages.data ?? [])]) {
     contextById.set(item.id, item.content.slice(0, 240));

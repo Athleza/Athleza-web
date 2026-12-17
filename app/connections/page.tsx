@@ -6,6 +6,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 
 import { useAuth } from "@/hooks/use-auth";
+import { MEMBER_FALLBACK_NAME } from "@/lib/site-config";
 import { safeStorageImageUrl } from "@/lib/supabase/storage-url";
 
 type ConnectionProfile = {
@@ -231,7 +232,7 @@ export default function ConnectionsPage() {
                     <div className="mt-10 space-y-4">
                         {requests.map((request) => {
                             const name =
-                                request.sender?.display_name || "Athlink member";
+                                request.sender?.display_name || MEMBER_FALLBACK_NAME;
 
                             return (
                                 <article
@@ -330,7 +331,7 @@ export default function ConnectionsPage() {
                             {sentRequests.map((request) => {
                                 const name =
                                     request.receiver?.display_name ||
-                                    "Athlink member";
+                                    MEMBER_FALLBACK_NAME;
 
                                 return (
                                     <article
@@ -433,7 +434,7 @@ export default function ConnectionsPage() {
                                         : connection.sender_id;
 
                                     const name =
-                                        profile?.display_name || "Athlink member";
+                                        profile?.display_name || MEMBER_FALLBACK_NAME;
 
                                     return (
                                         <article

@@ -5,6 +5,7 @@ import type { InboxConversation } from "@/lib/messages/get-message-inbox";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Surface } from "@/components/ui/surface";
+import { MEMBER_FALLBACK_NAME } from "@/lib/site-config";
 import { cn } from "@/lib/utils";
 
 type MessageInboxProps = {
@@ -54,7 +55,7 @@ export function MessageInbox({
       <ul className="divide-y divide-border">
         {conversations.map((conversation) => {
           const name =
-            conversation.participant?.displayName || "Athlink member";
+            conversation.participant?.displayName || MEMBER_FALLBACK_NAME;
           const lastMessage = conversation.lastMessage;
           const isUnread = conversation.unreadCount > 0;
           const preview = lastMessage

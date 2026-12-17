@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { FormEvent, useState } from "react";
 import { validateEmail } from "@/lib/auth/validation";
+import { APP_NAME } from "@/lib/site-config";
 
 export default function LoginPage() {
   const [message, setMessage] = useState("");
@@ -50,14 +51,14 @@ export default function LoginPage() {
       <div className="mx-auto max-w-6xl">
         <header className="flex items-center justify-between">
           <Link href="/" className="text-2xl font-bold tracking-tight">
-            Athlink
+            {APP_NAME}
           </Link>
 
           <Link
             href="/register"
             className="rounded-full bg-lime-400 px-5 py-2 text-sm font-semibold text-slate-950 transition hover:bg-lime-300"
           >
-            Join Athlink
+            Join {APP_NAME}
           </Link>
         </header>
 
@@ -68,7 +69,7 @@ export default function LoginPage() {
                 Welcome back
               </p>
 
-              <h1 className="mt-4 text-3xl font-bold">Log in to Athlink</h1>
+              <h1 className="mt-4 text-3xl font-bold">Log in to {APP_NAME}</h1>
 
               <p className="mt-3 text-sm text-slate-400">
                 Continue connecting with your sports community.

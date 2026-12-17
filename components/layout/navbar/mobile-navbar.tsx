@@ -4,6 +4,7 @@ import { useState } from "react";
 import { LogOut, Menu, X } from "lucide-react";
 
 import { BrandLink } from "@/components/layout/navbar/brand-link";
+import { APP_NAME } from "@/lib/site-config";
 import { MessagesButton } from "@/components/layout/navbar/messages-button";
 import { NavLinks } from "@/components/layout/navbar/nav-links";
 import type { NavigationItem } from "@/components/layout/navbar/navigation-items";
@@ -65,7 +66,7 @@ export function MobileNavbar(props: MobileNavbarProps) {
           </SheetClose>
           <SheetHeader className="border-b border-border px-5 py-5 pr-14">
             <SheetTitle><BrandLink /></SheetTitle>
-            <SheetDescription>Navigate your Athlink account.</SheetDescription>
+            <SheetDescription>Navigate your {APP_NAME} account.</SheetDescription>
           </SheetHeader>
           <div className="flex-1 overflow-y-auto px-3 py-4">
             <NavLinks {...props} orientation="mobile" onNavigate={() => setOpen(false)} />
