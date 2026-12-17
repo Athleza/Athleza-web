@@ -311,18 +311,18 @@ export default function SportsProfilePage() {
           </p>
         </div>
 
-        <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr]">
-          <section className="rounded-3xl border border-white/10 bg-white/5 p-6">
+        <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
+          <section className="flex flex-col rounded-3xl border border-white/10 bg-white/5 p-6 lg:sticky lg:top-24 lg:max-h-[calc(100svh-8rem)]">
             <h2 className="text-xl font-semibold">Find a sport</h2>
 
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
               placeholder="Search by sport or category..."
-              className="mt-5 w-full rounded-xl border border-white/10 bg-slate-900 px-4 py-3 outline-none placeholder:text-slate-600 focus:border-lime-400"
+              className="mt-5 w-full shrink-0 rounded-xl border border-white/10 bg-slate-900 px-4 py-3 outline-none placeholder:text-slate-600 focus:border-lime-400"
             />
 
-            <div className="mt-6 max-h-[650px] space-y-7 overflow-y-auto pr-2">
+            <div className="mt-6 min-h-0 flex-1 space-y-7 overflow-y-auto pr-2 max-h-[650px] lg:max-h-none">
               {Object.entries(groupedSports).map(
                 ([category, categorySports]) => (
                   <div key={category}>

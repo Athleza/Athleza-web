@@ -26,14 +26,14 @@ export function Particles({ count = 8, className, ...props }: ParticlesProps) {
             reducedMotion
               ? undefined
               : {
-                  x: [0, (index % 2 === 0 ? 1 : -1) * (8 + (index % 4) * 3), 0],
-                  y: [0, (index % 3 === 0 ? -1 : 1) * (10 + (index % 5) * 2), 0],
-                  opacity: [0.16, 0.32, 0.16],
+                  x: [0, (index % 2 === 0 ? 1 : -1) * (18 + (index % 4) * 5), 0],
+                  y: [0, (index % 3 === 0 ? -1 : 1) * (20 + (index % 5) * 4), 0],
+                  opacity: [0.16, 0.36, 0.16],
                 }
           }
           transition={{
-            duration: 14 + (index % 5) * 2.5,
-            delay: -(index % 7) * 1.7,
+            duration: 9 + (index % 5) * 1.6,
+            delay: -(index % 7) * 1.4,
             repeat: Infinity,
             ease: "easeInOut",
           }}

@@ -30,8 +30,8 @@ export async function proxy(request: NextRequest) {
       },
     },
   });
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) {
+  const { data, error } = await supabase.auth.getClaims();
+  if (error || !data?.claims?.sub) {
     const login = request.nextUrl.clone();
     login.pathname = "/login";
     login.searchParams.set("next", request.nextUrl.pathname);

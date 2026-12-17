@@ -6,7 +6,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useScene } from "./hooks/useScene";
 import { useBackgroundProfiles } from "./profiles/BackgroundProfilesProvider";
 import type { BackgroundProfile } from "./profiles/types";
-import { Glow } from "./primitives/Glow";
 import { Network } from "./primitives/Network";
 import { Particles } from "./primitives/Particles";
 
@@ -52,25 +51,25 @@ const depthPattern: readonly Depth[] = [
 const depthStyles = {
   far: {
     avatar:
-      "size-[1.875rem] border-slate-300/35 shadow-[0_0_18px_rgb(34_211_238_/_0.08)] blur-[0.35px] sm:size-[2.125rem]",
-    opacity: 0.52,
-    drift: 0.7,
+      "size-[1.875rem] border-slate-300/20 shadow-[0_0_14px_rgb(34_211_238_/_0.04)] blur-[0.35px] sm:size-[2.125rem]",
+    opacity: 0.28,
+    drift: 0.8,
     parallaxOffset: 3,
     layer: 10,
   },
   middle: {
     avatar:
-      "size-[2.0625rem] border-lime-100/45 shadow-[0_0_20px_rgb(163_230_53_/_0.12)] blur-[0.1px] sm:size-[2.3125rem]",
-    opacity: 0.72,
-    drift: 0.85,
+      "size-[2.0625rem] border-lime-100/25 shadow-[0_0_16px_rgb(163_230_53_/_0.06)] blur-[0.1px] sm:size-[2.3125rem]",
+    opacity: 0.38,
+    drift: 1,
     parallaxOffset: 0,
     layer: 20,
   },
   near: {
     avatar:
-      "size-9 border-lime-100/60 shadow-[0_0_0_4px_rgb(163_230_53_/_0.035),0_0_24px_rgb(163_230_53_/_0.16)] sm:size-10",
-    opacity: 0.9,
-    drift: 1,
+      "size-9 border-lime-100/35 shadow-[0_0_0_4px_rgb(163_230_53_/_0.02),0_0_18px_rgb(163_230_53_/_0.08)] sm:size-10",
+    opacity: 0.48,
+    drift: 1.2,
     parallaxOffset: -5,
     layer: 30,
   },
@@ -135,10 +134,12 @@ function Connection({
   from,
   to,
   opacity,
+  reducedMotion,
 }: {
   from: Point;
   to: Point;
   opacity: number;
+  reducedMotion: boolean;
 }) {
   return (
     <motion.line
@@ -152,8 +153,15 @@ function Connection({
       strokeLinecap="round"
       vectorEffect="non-scaling-stroke"
       initial={{ opacity: 0 }}
-      animate={{ opacity }}
-      transition={{ duration: 1.1, ease: "easeInOut" }}
+      animate={
+        reducedMotion
+          ? { opacity }
+          : { opacity, strokeDashoffset: [0, -11.1] }
+      }
+      transition={{
+        opacity: { duration: 1.1, ease: "easeInOut" },
+        strokeDashoffset: { duration: 6, repeat: Infinity, ease: "linear" },
+      }}
     />
   );
 }
@@ -336,9 +344,9 @@ function ProfileNode({
 }) {
   const publicName = node.allowPublicBackground ? node.firstName : null;
   const depthStyle = depthStyles[node.depth];
-  const duration = 18 + (index % 4) * 2.6;
-  const driftX = (index % 2 === 0 ? 8 : -7) * depthStyle.drift;
-  const driftY = (index % 3 === 0 ? -9 : 7) * depthStyle.drift;
+  const duration = 8.5 + (index % 4) * 1.4;
+  const driftX = (index % 2 === 0 ? 26 : -24) * depthStyle.drift;
+  const driftY = (index % 3 === 0 ? -24 : 22) * depthStyle.drift;
   const parallaxY = useTransform(
     scrollProgress,
     [0, 1],
@@ -347,7 +355,7 @@ function ProfileNode({
 
   return (
     <motion.div
-      className="absolute"
+      className="absolute -translate-x-1/2 -translate-y-1/2"
       style={{
         left: `${node.position[0]}%`,
         top: `${node.position[1]}%`,
@@ -356,30 +364,29 @@ function ProfileNode({
       }}
     >
       <motion.div
-        className="flex items-center gap-1.5 will-change-transform"
-        initial={{
-          opacity: node.visible ? depthStyle.opacity : 0,
-          x: "-50%",
-          y: "-50%",
-        }}
-        animate={
-          reducedMotion
-            ? undefined
-            : {
-                opacity: node.visible ? depthStyle.opacity : 0,
-                translateX: [0, driftX, driftX / 3, 0],
-                translateY: [0, driftY, -driftY / 3, 0],
-              }
-        }
-        transition={{
-          duration,
-          delay: -index * 2.1,
-          repeat: Infinity,
-          ease: "easeInOut",
-          times: [0, 0.38, 0.72, 1],
-          opacity: { duration: 0.9, ease: "easeInOut" },
-        }}
+        initial={false}
+        animate={{ opacity: node.visible ? depthStyle.opacity : 0 }}
+        transition={{ duration: 0.9, ease: "easeInOut" }}
       >
+        <motion.div
+          className="flex items-center gap-1.5 will-change-transform"
+          animate={
+            reducedMotion
+              ? undefined
+              : {
+                  x: [0, driftX, -driftX * 0.45, 0],
+                  y: [0, driftY, -driftY * 0.5, 0],
+                  scale: [1, 1.04, 0.97, 1],
+                }
+          }
+          transition={{
+            duration,
+            delay: -index * 2.1,
+            repeat: Infinity,
+            ease: "easeInOut",
+            times: [0, 0.38, 0.72, 1],
+          }}
+        >
         <span className="relative grid shrink-0 place-items-center">
           {node.depth === "near" ? (
             <motion.span
@@ -409,10 +416,11 @@ function ProfileNode({
           </span>
         </span>
         {node.showName && publicName ? (
-          <span className="rounded-full border border-white/[0.1] bg-slate-950/60 px-2 py-0.5 text-[10px] font-medium text-slate-100/80 shadow-[0_5px_18px_rgb(2_6_23_/_0.22)] [text-shadow:0_1px_5px_rgb(2_6_23_/_0.65)] backdrop-blur-sm sm:text-[11px]">
+          <span className="rounded-full border border-white/[0.06] bg-slate-950/50 px-2 py-0.5 text-[10px] font-medium text-slate-100/65 shadow-[0_4px_12px_rgb(2_6_23_/_0.18)] [text-shadow:0_1px_4px_rgb(2_6_23_/_0.5)] sm:text-[11px]">
             {publicName}
           </span>
         ) : null}
+        </motion.div>
       </motion.div>
     </motion.div>
   );
@@ -438,21 +446,37 @@ export function GlobalBackground() {
       aria-hidden="true"
     >
       <motion.div
-        className="absolute inset-0 opacity-[0.95] will-change-transform"
+        className="absolute inset-0 opacity-[0.9] will-change-transform"
         style={{ y: reducedMotion ? 0 : farLayerY }}
       >
-        <Glow className="-left-40 top-[12%] size-[28rem] bg-lime-400/[0.045] blur-[110px]" />
-        <Glow className="-right-48 bottom-[8%] size-[32rem] bg-cyan-500/[0.035] blur-[120px]" />
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_45%,rgb(30_41_59_/_0.16),transparent_48%),linear-gradient(to_bottom,rgb(15_23_42_/_0.08),rgb(2_6_23_/_0.28))]" />
+        <motion.div
+          className="absolute -left-40 top-[10%] size-[34rem] rounded-full bg-[radial-gradient(circle,rgb(163_230_53_/_0.075),transparent_65%)] will-change-transform"
+          animate={
+            reducedMotion
+              ? undefined
+              : { x: [0, 40, -18, 0], y: [0, -24, 16, 0], scale: [1, 1.08, 0.96, 1] }
+          }
+          transition={{ duration: 15, repeat: Infinity, ease: "easeInOut" }}
+        />
+        <motion.div
+          className="absolute -right-44 bottom-[6%] size-[38rem] rounded-full bg-[radial-gradient(circle,rgb(6_182_212_/_0.065),transparent_65%)] will-change-transform"
+          animate={
+            reducedMotion
+              ? undefined
+              : { x: [0, -36, 20, 0], y: [0, 22, -18, 0], scale: [1, 1.07, 0.95, 1] }
+          }
+          transition={{ duration: 18, repeat: Infinity, ease: "easeInOut" }}
+        />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_45%,rgb(30_41_59_/_0.14),transparent_48%),linear-gradient(to_bottom,rgb(15_23_42_/_0.08),rgb(2_6_23_/_0.3))]" />
       </motion.div>
 
       <Network
-        className="inset-x-[3%] top-[5%] h-[90%] bg-none text-lime-200 opacity-[0.95] will-change-transform [background-image:none] sm:inset-x-[8%]"
+        className="inset-x-[3%] top-[5%] h-[90%] bg-none text-lime-200 opacity-[0.62] will-change-transform [background-image:none] sm:inset-x-[8%]"
         style={{
           y: reducedMotion ? 0 : middleLayerY,
         }}
-        animate={reducedMotion ? undefined : { x: [0, 2, -1.5, 0] }}
-        transition={{ duration: 32, repeat: Infinity, ease: "easeInOut" }}
+        animate={reducedMotion ? undefined : { x: [0, 14, -10, 0], y: [0, -10, 8, 0] }}
+        transition={{ duration: 16, repeat: Infinity, ease: "easeInOut" }}
       >
         <svg className="size-full" viewBox="0 0 100 100" preserveAspectRatio="none">
           {connections.map(([from, to, distance]) => (
@@ -460,11 +484,12 @@ export function GlobalBackground() {
               key={`${nodes[from].slot}-${nodes[to].slot}`}
               from={nodes[from].position}
               to={nodes[to].position}
+              reducedMotion={reducedMotion}
               opacity={
                 nodes[from].visible && nodes[to].visible
                   ? distance < 22
-                    ? 0.2
-                    : 0.13
+                    ? 0.13
+                    : 0.08
                   : 0
               }
             />
@@ -483,8 +508,8 @@ export function GlobalBackground() {
       </Network>
 
       <Particles
-        count={5}
-        className="opacity-[0.38] will-change-transform [&>span]:size-0.5 [&>span]:bg-lime-100/30"
+        count={12}
+        className="opacity-[0.3] will-change-transform [&>span]:size-1 [&>span]:bg-lime-100/25"
         style={{ y: reducedMotion ? 0 : nearLayerY }}
       />
     </div>

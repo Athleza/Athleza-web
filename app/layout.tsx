@@ -24,6 +24,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={cn("dark h-full antialiased")}
     >
       <body className="flex min-h-full flex-col bg-background text-foreground">
