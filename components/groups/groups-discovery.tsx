@@ -5,9 +5,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Search, ShieldHalf, SlidersHorizontal } from "lucide-react";
 
-import { sports } from "@/data/sports";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { useAuth } from "@/hooks/use-auth";
+import { getSortedSports, translateSportName } from "@/lib/i18n";
 import { GroupCard } from "@/components/groups/group-card";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -23,7 +23,7 @@ function GroupsSkeleton() {
 export function GroupsDiscovery({ cleanupWarning = "" }: { cleanupWarning?: string }) {
   const router = useRouter();
   const { supabase, user, isAuthLoading } = useAuth();
-  const { messages, details } = useI18n();
+  const { locale, messages, details } = useI18n();
   const t = messages.groups;
   const gf = details.groupsFull;
   const localizedModes: Array<{ value: GroupListMode; label: string }> = [
@@ -118,7 +118,7 @@ export function GroupsDiscovery({ cleanupWarning = "" }: { cleanupWarning?: stri
         <div className="mt-5 rounded-3xl border border-white/10 bg-surface/75 p-4 backdrop-blur-xl">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-[minmax(14rem,2fr)_repeat(5,minmax(0,1fr))]">
             <label className="relative min-w-0 sm:col-span-2 lg:col-span-1"><span className="sr-only">{t.searchPlaceholder}</span><Search className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-muted-foreground" /><Input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t.searchPlaceholder} className="w-full ps-9" /></label>
-            <label className="min-w-0"><span className="sr-only">Sport</span><select value={sport} onChange={(event) => setSport(event.target.value)} className="h-9 w-full rounded-lg border border-input bg-transparent px-3 text-sm"><option value="">{t.allSports}</option>{sports.map((item) => <option key={item.id}>{item.name}</option>)}</select></label>
+            <label className="min-w-0"><span className="sr-only">Sport</span><select value={sport} onChange={(event) => setSport(event.target.value)} className="h-9 w-full rounded-lg border border-input bg-transparent px-3 text-sm"><option value="">{t.allSports}</option>{getSortedSports(locale).map((item) => <option key={item.id} value={item.name}>{translateSportName(locale, item.name)}</option>)}</select></label>
             <Input aria-label={t.cityPlaceholder} value={city} onChange={(event) => setCity(event.target.value)} placeholder={t.cityPlaceholder} className="min-w-0" />
             <Input aria-label={t.countryPlaceholder} value={country} onChange={(event) => setCountry(event.target.value)} placeholder={t.countryPlaceholder} className="min-w-0" />
             <select aria-label="Privacy filter" value={privacy} onChange={(event) => setPrivacy(event.target.value)} className="h-9 min-w-0 w-full rounded-lg border border-input bg-transparent px-3 text-sm"><option value="">{messages.common.all}</option><option value="public">{gf.privacyPublic}</option><option value="private">{gf.privacyPrivate}</option></select>

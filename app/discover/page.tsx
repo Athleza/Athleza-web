@@ -2,17 +2,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
-import { sports as allSports } from "@/data/sports";
 import PlayerCard, {
   type PlayerCardData,
 } from "@/components/PlayerCard";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { useAuth } from "@/hooks/use-auth";
+import { getSortedSports, translateSportName } from "@/lib/i18n";
 
 export default function DiscoverPage() {
   const router = useRouter();
   const { user, isAuthLoading } = useAuth();
-  const { messages } = useI18n();
+  const { locale, messages } = useI18n();
   const t = messages.discover;
   const [players, setPlayers] = useState<PlayerCardData[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -145,8 +145,11 @@ export default function DiscoverPage() {
         player.displayName,
         player.bio ?? "",
         player.city ?? "",
-        ...player.sports.map((sport) => sport.name),
-      ].some((value) => value.toLocaleLowerCase().includes(normalizedSearch));
+        ...player.sports.flatMap((sport) => [
+          sport.name,
+          translateSportName(locale, sport.name),
+        ]),
+      ].some((value) => value.toLocaleLowerCase(locale).includes(normalizedSearch));
       const matchesSport = sportFilter === "all" ||
         player.sports.some((sport) => sport.name === sportFilter);
       const matchesCity = !normalizedCity ||
@@ -164,7 +167,7 @@ export default function DiscoverPage() {
 
       return matchesSearch && matchesSport && matchesCity && matchesCountry && matchesAge;
     });
-  }, [ageFilter, cityFilter, countryFilter, players, search, sportFilter]);
+  }, [ageFilter, cityFilter, countryFilter, locale, players, search, sportFilter]);
 
   return (
       <main className="min-h-screen bg-transparent text-white">
@@ -201,16 +204,11 @@ export default function DiscoverPage() {
             >
               <option value="all">{t.allSports}</option>
 
-              {allSports
-                .slice()
-                .sort((firstSport, secondSport) =>
-                  firstSport.name.localeCompare(secondSport.name)
-                )
-                .map((sport) => (
-                  <option key={sport.id} value={sport.name}>
-                    {sport.name}
-                  </option>
-                ))}
+              {getSortedSports(locale).map((sport) => (
+                <option key={sport.id} value={sport.name}>
+                  {translateSportName(locale, sport.name)}
+                </option>
+              ))}
             </select>
 
             <input

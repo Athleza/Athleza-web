@@ -12,6 +12,7 @@ import { useRouter } from "next/navigation";
 
 import { useI18n } from "@/components/providers/i18n-provider";
 import { useAuth } from "@/hooks/use-auth";
+import { translateLanguageName, translateLookingFor } from "@/lib/i18n";
 import { APP_NAME } from "@/lib/site-config";
 import { AvatarEditorModal } from "@/components/profile/avatar-editor-modal";
 
@@ -65,7 +66,7 @@ function avatarObjectPath(value: string | null) {
 export default function ProfilePage() {
   const router = useRouter();
   const { supabase, user, isAuthLoading } = useAuth();
-  const { messages, details, format } = useI18n();
+  const { locale, messages, details, catalog, format } = useI18n();
   const t = messages.profile;
   const pf = details.profileFull;
 
@@ -655,7 +656,7 @@ export default function ProfilePage() {
               <h2 className="text-xl font-semibold">{pf.languagesLabel}</h2>
 
               <p className="mt-2 text-sm text-slate-400">
-                Select all languages you are comfortable using.
+                {catalog.ui.selectLanguagesHint}
               </p>
 
               <div className="mt-5 flex flex-wrap gap-3">
@@ -672,7 +673,7 @@ export default function ProfilePage() {
                         : "border-white/10 bg-slate-900 text-slate-300 hover:border-white/30"
                         }`}
                     >
-                      {language}
+                      {translateLanguageName(locale, language)}
                     </button>
                   );
                 })}
@@ -699,12 +700,12 @@ export default function ProfilePage() {
                     key={option}
                     type="button"
                     onClick={() => toggleLookingFor(option)}
-                    className={`rounded-xl border px-4 py-3 text-left transition ${selected
+                    className={`rounded-xl border px-4 py-3 text-start transition ${selected
                       ? "border-lime-400 bg-lime-400/10 text-lime-300"
                       : "border-white/10 bg-slate-900 text-slate-300 hover:border-white/30"
                       }`}
                   >
-                    {option}
+                    {translateLookingFor(locale, option)}
                   </button>
                 );
               })}

@@ -7,12 +7,14 @@ import { useRouter } from "next/navigation";
 import {
   DEFAULT_LOCALE,
   formatMessage,
+  getCatalog,
   getDetailsMessages,
   getMessages,
   isSupportedLocale,
   LOCALE_COOKIE_NAME,
   LOCALE_METADATA,
   LOCALE_STORAGE_KEY,
+  type CatalogDictionary,
   type DetailsMessages,
   type Locale,
   type Messages,
@@ -23,6 +25,7 @@ type I18nContextValue = {
   dir: "ltr" | "rtl";
   messages: Messages;
   details: DetailsMessages;
+  catalog: CatalogDictionary;
   setLocale: (nextLocale: Locale) => void;
   format: (template: string, values?: Record<string, string | number>) => string;
 };
@@ -32,6 +35,7 @@ const defaultContextValue: I18nContextValue = {
   dir: LOCALE_METADATA[DEFAULT_LOCALE].dir,
   messages: getMessages(DEFAULT_LOCALE),
   details: getDetailsMessages(DEFAULT_LOCALE),
+  catalog: getCatalog(DEFAULT_LOCALE),
   setLocale: () => {},
   format: formatMessage,
 };
@@ -77,6 +81,7 @@ export function I18nProvider({
       dir: LOCALE_METADATA[locale].dir,
       messages: getMessages(locale),
       details: getDetailsMessages(locale),
+      catalog: getCatalog(locale),
       setLocale,
       format: formatMessage,
     }),

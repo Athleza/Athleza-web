@@ -10,8 +10,9 @@ import { Button } from "@/components/ui/button";
 import { InlineError } from "@/components/ui/inline-error";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { sports } from "@/data/sports";
+import { useI18n } from "@/components/providers/i18n-provider";
 import { useAuth } from "@/hooks/use-auth";
+import { getSortedSports, translateSportName } from "@/lib/i18n";
 import { GROUP_DESCRIPTION_MAX, GROUP_NAME_MAX } from "@/lib/groups/constants";
 import type { CreateGroupInput, Group } from "@/lib/groups/types";
 import { safeFileExtension, validateGroup, validateImage } from "@/lib/groups/utils";
@@ -74,6 +75,8 @@ export function EditGroupForm() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const { supabase, user, isAuthLoading } = useAuth();
+  const { locale, messages, details } = useI18n();
+  const gf = details.groupsFull;
   const [group, setGroup] = useState<Group | null>(null);
   const [form, setForm] = useState<CreateGroupInput | null>(null);
   const [avatar, setAvatar] = useState<ImageSelection | null>(null);
@@ -237,19 +240,19 @@ export function EditGroupForm() {
   return (
     <main className="min-h-svh px-4 py-8 sm:px-6 sm:py-12">
       <section className="mx-auto max-w-5xl">
-        <Button nativeButton={false} render={<Link href={`/groups/${groupId}`} />} variant="ghost"><ArrowLeft />Back to group</Button>
-        <header className="mt-6"><p className="text-sm font-semibold uppercase tracking-[0.22em] text-lime-300">Owner settings</p><h1 className="mt-2 text-3xl font-bold sm:text-4xl">Edit {group.name}</h1></header>
+        <Button nativeButton={false} render={<Link href={`/groups/${groupId}`} />} variant="ghost"><ArrowLeft className="rtl:rotate-180" />{gf.backToGroups}</Button>
+        <header className="mt-6"><p className="text-sm font-semibold uppercase tracking-[0.22em] text-lime-300">{gf.editGroup}</p><h1 className="mt-2 text-3xl font-bold sm:text-4xl">{group.name}</h1></header>
         <form onSubmit={submit} className="mt-8 rounded-3xl border border-white/10 bg-surface/80 p-5 shadow-surface backdrop-blur-xl sm:p-7">
           {error && <InlineError>{error}</InlineError>}
           {success && <div role="status" className="mb-5 rounded-2xl border border-lime-300/25 bg-lime-300/10 px-4 py-3 text-sm text-lime-100">{success}</div>}
           <div className="grid gap-6">
-            <label><span className="mb-2 flex justify-between text-sm font-medium"><span>Group name</span><span className="text-xs text-muted-foreground">{form.name.length}/{GROUP_NAME_MAX}</span></span><Input required minLength={3} maxLength={GROUP_NAME_MAX} value={form.name} onChange={(event) => set("name", event.target.value)} /></label>
-            <label><span className="mb-2 flex justify-between text-sm font-medium"><span>Description</span><span className="text-xs text-muted-foreground">{form.description.length}/{GROUP_DESCRIPTION_MAX}</span></span><Textarea required minLength={20} maxLength={GROUP_DESCRIPTION_MAX} rows={7} value={form.description} onChange={(event) => set("description", event.target.value)} /></label>
+            <label><span className="mb-2 flex justify-between text-sm font-medium"><span>{gf.groupName}</span><span className="text-xs text-muted-foreground">{form.name.length}/{GROUP_NAME_MAX}</span></span><Input required minLength={3} maxLength={GROUP_NAME_MAX} value={form.name} onChange={(event) => set("name", event.target.value)} /></label>
+            <label><span className="mb-2 flex justify-between text-sm font-medium"><span>{gf.description}</span><span className="text-xs text-muted-foreground">{form.description.length}/{GROUP_DESCRIPTION_MAX}</span></span><Textarea required minLength={20} maxLength={GROUP_DESCRIPTION_MAX} rows={7} value={form.description} onChange={(event) => set("description", event.target.value)} /></label>
             <div className="grid gap-5 sm:grid-cols-2">
-              <label><span className="mb-2 block text-sm font-medium">Primary sport</span><select required value={form.sport} onChange={(event) => set("sport", event.target.value)} className="h-9 w-full rounded-lg border border-input bg-transparent px-3 text-sm">{sports.map((item) => <option key={item.id}>{item.name}</option>)}</select></label>
-              <label><span className="mb-2 block text-sm font-medium">Privacy</span><select value={form.privacy} onChange={(event) => set("privacy", event.target.value as "public" | "private")} className="h-9 w-full rounded-lg border border-input bg-transparent px-3 text-sm"><option value="public">Public — anyone can join</option><option value="private">Private — approve requests</option></select></label>
+              <label><span className="mb-2 block text-sm font-medium">{gf.primarySport}</span><select required value={form.sport} onChange={(event) => set("sport", event.target.value)} className="h-9 w-full rounded-lg border border-input bg-transparent px-3 text-sm">{getSortedSports(locale).map((item) => <option key={item.id} value={item.name}>{translateSportName(locale, item.name)}</option>)}</select></label>
+              <label><span className="mb-2 block text-sm font-medium">{gf.privacyField}</span><select value={form.privacy} onChange={(event) => set("privacy", event.target.value as "public" | "private")} className="h-9 w-full rounded-lg border border-input bg-transparent px-3 text-sm"><option value="public">{gf.publicDesc}</option><option value="private">{gf.privateDesc}</option></select></label>
               <label>
-                <span className="mb-2 block text-sm font-medium">Country</span>
+                <span className="mb-2 block text-sm font-medium">{messages.groups.countryPlaceholder}</span>
                 <Input
                   required
                   minLength={2}
@@ -265,7 +268,7 @@ export function EditGroupForm() {
                 />
                 {countryError && <span id="edit-country-error" className="mt-2 block text-xs text-destructive">{countryError}</span>}
               </label>
-              <label><span className="mb-2 block text-sm font-medium">City <span className="text-muted-foreground">(optional)</span></span><Input maxLength={100} value={form.city} onChange={(event) => set("city", event.target.value)} /></label>
+              <label><span className="mb-2 block text-sm font-medium">{gf.cityOptional}</span><Input maxLength={100} value={form.city} onChange={(event) => set("city", event.target.value)} /></label>
             </div>
             <div className="grid gap-6 border-t border-white/10 pt-6 sm:grid-cols-[9rem_1fr]">
               <EditImagePicker label="Group avatar" aspect="avatar" currentUrl={group.avatar_url} selection={avatar} removed={avatarRemoved} onSelect={(value, imageError) => setImage("avatar", value, imageError)} onRemove={() => removeImage("avatar")} />
@@ -273,8 +276,8 @@ export function EditGroupForm() {
             </div>
             <div className="flex flex-col-reverse gap-3 border-t border-white/10 pt-6 sm:flex-row sm:justify-end">
               <Button type="button" variant="ghost" onClick={reset} disabled={isSubmitting}><RotateCcw />Reset</Button>
-              <Button type="button" variant="outline" disabled={isSubmitting} onClick={() => router.push(`/groups/${groupId}`)}>Cancel</Button>
-              <Button type="submit" disabled={isSubmitting}><Save />{isSubmitting ? "Saving changes…" : "Save changes"}</Button>
+              <Button type="button" variant="outline" disabled={isSubmitting} onClick={() => router.push(`/groups/${groupId}`)}>{messages.common.cancel}</Button>
+              <Button type="submit" disabled={isSubmitting}><Save />{isSubmitting ? messages.common.saving : messages.common.save}</Button>
             </div>
           </div>
         </form>

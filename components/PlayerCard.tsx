@@ -1,7 +1,16 @@
+"use client";
+
 import Link from "next/link";
 import Image from "next/image";
 
 import { useI18n } from "@/components/providers/i18n-provider";
+import {
+  translateLanguageName,
+  translateLevel,
+  translateLookingFor,
+  translateMatchReason,
+  translateSportName,
+} from "@/lib/i18n";
 import { safeStorageImageUrl } from "@/lib/supabase/storage-url";
 
 export type PlayerCardData = {
@@ -117,7 +126,7 @@ function getSportIcon(sportName: string) {
 }
 
 export default function PlayerCard({ player }: PlayerCardProps) {
-  const { details, format } = useI18n();
+  const { locale, details, format } = useI18n();
   const tp = details.players;
   const primarySport =
     player.sports.find((sport) => sport.isPrimary) ?? player.sports[0];
@@ -236,7 +245,7 @@ export default function PlayerCard({ player }: PlayerCardProps) {
                   {getSportIcon(sport.name)}
                 </span>
 
-                {sport.name}
+                {translateSportName(locale, sport.name)}
               </span>
             ))}
 
@@ -249,9 +258,11 @@ export default function PlayerCard({ player }: PlayerCardProps) {
 
           {primarySport?.level && (
             <p className="mt-3 text-sm text-slate-400">
-              {format(tp.levelPrefix, { sport: primarySport.name })}{" "}
+              {format(tp.levelPrefix, {
+                sport: translateSportName(locale, primarySport.name),
+              })}{" "}
               <span className="font-medium text-slate-200">
-                {primarySport.level}
+                {translateLevel(locale, primarySport.level)}
               </span>
             </p>
           )}
@@ -271,7 +282,7 @@ export default function PlayerCard({ player }: PlayerCardProps) {
                   className="flex items-start gap-2 text-sm text-slate-300"
                 >
                   <span className="mt-0.5 text-lime-400">✓</span>
-                  <span>{reason}</span>
+                  <span>{translateMatchReason(locale, reason, format)}</span>
                 </p>
               ))}
             </div>
@@ -291,7 +302,7 @@ export default function PlayerCard({ player }: PlayerCardProps) {
                   key={language}
                   className="rounded-full bg-white/5 px-3 py-2 text-xs text-slate-300"
                 >
-                  {language}
+                  {translateLanguageName(locale, language)}
                 </span>
               ))}
             </div>
@@ -311,7 +322,7 @@ export default function PlayerCard({ player }: PlayerCardProps) {
                   key={option}
                   className="rounded-full border border-white/10 px-3 py-2 text-xs text-slate-300"
                 >
-                  {option}
+                  {translateLookingFor(locale, option)}
                 </span>
               ))}
             </div>

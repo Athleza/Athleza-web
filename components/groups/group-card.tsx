@@ -7,6 +7,7 @@ import { Activity, LockKeyhole, MapPin, UsersRound } from "lucide-react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { useI18n } from "@/components/providers/i18n-provider";
+import { translateSportName } from "@/lib/i18n";
 import { GroupAvatar } from "@/components/groups/group-avatar";
 import { MembershipButton } from "@/components/groups/membership-button";
 import { Button } from "@/components/ui/button";
@@ -26,7 +27,7 @@ export function GroupCard({
   onMembershipChange: (membership: MembershipSummary | null) => void;
 }) {
   const reducedMotion = useReducedMotion();
-  const { details, format } = useI18n();
+  const { locale, details, format } = useI18n();
   const gf = details.groupsFull;
   const coverUrl = safeStorageImageUrl(group.cover_image_url);
   return (
@@ -47,7 +48,7 @@ export function GroupCard({
           <div className="min-w-0">
             <Link href={`/groups/${group.id}`} className="line-clamp-1 text-lg font-bold hover:text-lime-300">{group.name}</Link>
             <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-              <span className="rounded-full bg-lime-300/10 px-2 py-1 font-medium text-lime-300">{group.sport}</span>
+              <span className="rounded-full bg-lime-300/10 px-2 py-1 font-medium text-lime-300">{translateSportName(locale, group.sport)}</span>
               <span className="inline-flex items-center gap-1"><LockKeyhole className="size-3" />{group.privacy === "private" ? gf.privacyPrivate : gf.privacyPublic}</span>
             </div>
           </div>

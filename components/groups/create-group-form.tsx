@@ -6,9 +6,9 @@ import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "r
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Camera, ImagePlus, LockKeyhole, ShieldCheck, UsersRound, X } from "lucide-react";
 
-import { sports } from "@/data/sports";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { useAuth } from "@/hooks/use-auth";
+import { getSortedSports, translateSportName } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { InlineError } from "@/components/ui/inline-error";
 import { Input } from "@/components/ui/input";
@@ -55,7 +55,7 @@ function ImagePicker({
 export function CreateGroupForm() {
   const router = useRouter();
   const { supabase, user, isAuthLoading } = useAuth();
-  const { messages, details } = useI18n();
+  const { locale, messages, details } = useI18n();
   const gf = details.groupsFull;
   const [form, setForm] = useState<CreateGroupInput>({ name: "", description: "", sport: "", city: "", country: "", privacy: "public", avatarUrl: null, coverImageUrl: null });
   const [avatar, setAvatar] = useState<ImageSelection | null>(null);
@@ -182,7 +182,7 @@ export function CreateGroupForm() {
             <label className="block"><span className="mb-2 flex justify-between text-sm font-medium"><span>{gf.groupName}</span><span className="text-xs text-muted-foreground">{form.name.length}/{GROUP_NAME_MAX}</span></span><Input required minLength={3} maxLength={GROUP_NAME_MAX} value={form.name} onChange={(event) => set("name", event.target.value)} placeholder="Toulouse Saturday Runners" /></label>
             <label className="block"><span className="mb-2 flex justify-between text-sm font-medium"><span>{gf.description}</span><span className="text-xs text-muted-foreground">{form.description.length}/{GROUP_DESCRIPTION_MAX}</span></span><Textarea required minLength={20} maxLength={GROUP_DESCRIPTION_MAX} rows={7} value={form.description} onChange={(event) => set("description", event.target.value)} placeholder="..." /></label>
             <div className="grid gap-5 sm:grid-cols-2">
-              <label><span className="mb-2 block text-sm font-medium">{gf.primarySport}</span><select required value={form.sport} onChange={(event) => set("sport", event.target.value)} className="h-9 w-full rounded-lg border border-input bg-transparent px-3 text-sm"><option value="">{gf.chooseSport}</option>{sports.map((item) => <option key={item.id}>{item.name}</option>)}</select></label>
+              <label><span className="mb-2 block text-sm font-medium">{gf.primarySport}</span><select required value={form.sport} onChange={(event) => set("sport", event.target.value)} className="h-9 w-full rounded-lg border border-input bg-transparent px-3 text-sm"><option value="">{gf.chooseSport}</option>{getSortedSports(locale).map((item) => <option key={item.id} value={item.name}>{translateSportName(locale, item.name)}</option>)}</select></label>
               <label><span className="mb-2 block text-sm font-medium">{gf.privacyField}</span><select value={form.privacy} onChange={(event) => set("privacy", event.target.value as "public" | "private")} className="h-9 w-full rounded-lg border border-input bg-transparent px-3 text-sm"><option value="public">{gf.publicDesc}</option><option value="private">{gf.privateDesc}</option></select></label>
               <label>
                 <span className="mb-2 block text-sm font-medium">{messages.groups.countryPlaceholder}</span>

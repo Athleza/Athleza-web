@@ -6,6 +6,14 @@ import { useRouter } from "next/navigation";
 import { sports, SportOption } from "@/data/sports";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { useAuth } from "@/hooks/use-auth";
+import {
+  translateCategoryName,
+  translateFrequency,
+  translateGoal,
+  translateIntensity,
+  translateLevel,
+  translateSportName,
+} from "@/lib/i18n";
 
 type SelectedSport = {
   sport: SportOption;
@@ -62,7 +70,7 @@ const frequencyOptions = [
 export default function SportsProfilePage() {
   const router = useRouter();
   const { supabase, user, isAuthLoading } = useAuth();
-  const { messages, details } = useI18n();
+  const { locale, messages, details, catalog } = useI18n();
   const pf = details.profileFull;
 
   const [userId, setUserId] = useState("");
@@ -127,7 +135,7 @@ export default function SportsProfilePage() {
   }, [isAuthLoading, router, supabase, user]);
 
   const filteredSports = useMemo(() => {
-    const searchValue = search.trim().toLowerCase();
+    const searchValue = search.trim().toLocaleLowerCase(locale);
 
     if (!searchValue) {
       return sports;
@@ -136,9 +144,15 @@ export default function SportsProfilePage() {
     return sports.filter(
       (sport) =>
         sport.name.toLowerCase().includes(searchValue) ||
-        sport.category.toLowerCase().includes(searchValue)
+        sport.category.toLowerCase().includes(searchValue) ||
+        translateSportName(locale, sport.name)
+          .toLocaleLowerCase(locale)
+          .includes(searchValue) ||
+        translateCategoryName(locale, sport.category)
+          .toLocaleLowerCase(locale)
+          .includes(searchValue)
     );
-  }, [search]);
+  }, [locale, search]);
 
   const groupedSports = useMemo(() => {
     return filteredSports.reduce<Record<string, SportOption[]>>(
@@ -243,7 +257,7 @@ export default function SportsProfilePage() {
     }
 
     if (selectedSports.length === 0) {
-      setMessage("Please select at least one sport.");
+      setMessage(catalog.ui.selectAtLeastOneSport);
       return;
     }
 
@@ -329,7 +343,7 @@ export default function SportsProfilePage() {
                 ([category, categorySports]) => (
                   <div key={category}>
                     <h3 className="mb-3 text-sm font-semibold uppercase tracking-wider text-slate-500">
-                      {category}
+                      {translateCategoryName(locale, category)}
                     </h3>
 
                     <div className="grid gap-2 sm:grid-cols-2">
@@ -344,14 +358,14 @@ export default function SportsProfilePage() {
                             type="button"
                             disabled={selected}
                             onClick={() => addSport(sport)}
-                            className={`rounded-xl border px-4 py-3 text-left text-sm transition ${
+                            className={`rounded-xl border px-4 py-3 text-start text-sm transition ${
                               selected
                                 ? "cursor-not-allowed border-lime-400/30 bg-lime-400/10 text-lime-300"
                                 : "border-white/10 bg-slate-900 text-slate-300 hover:border-lime-400/50"
                             }`}
                           >
                             {selected ? "✓ " : "+ "}
-                            {sport.name}
+                            {translateSportName(locale, sport.name)}
                           </button>
                         );
                       })}
@@ -387,11 +401,11 @@ export default function SportsProfilePage() {
                 <div className="flex items-start justify-between gap-4">
                   <div>
                     <p className="text-xs uppercase tracking-wider text-slate-500">
-                      {item.sport.category}
+                      {translateCategoryName(locale, item.sport.category)}
                     </p>
 
                     <h3 className="mt-2 text-xl font-semibold">
-                      {item.sport.name}
+                      {translateSportName(locale, item.sport.name)}
                     </h3>
                   </div>
 
@@ -440,7 +454,7 @@ export default function SportsProfilePage() {
 
                       {levelOptions.map((level) => (
                         <option key={level} value={level}>
-                          {level}
+                          {translateLevel(locale, level)}
                         </option>
                       ))}
                     </select>
@@ -467,7 +481,7 @@ export default function SportsProfilePage() {
 
                       {frequencyOptions.map((frequency) => (
                         <option key={frequency} value={frequency}>
-                          {frequency}
+                          {translateFrequency(locale, frequency)}
                         </option>
                       ))}
                     </select>
@@ -500,7 +514,7 @@ export default function SportsProfilePage() {
                               : "border-white/10 bg-slate-900 text-slate-300"
                           }`}
                         >
-                          {intensity}
+                          {translateIntensity(locale, intensity)}
                         </button>
                       ))}
                     </div>
@@ -528,7 +542,7 @@ export default function SportsProfilePage() {
                               : "border-white/10 bg-slate-900 text-slate-300"
                           }`}
                         >
-                          {goal}
+                          {translateGoal(locale, goal)}
                         </button>
                       ))}
                     </div>

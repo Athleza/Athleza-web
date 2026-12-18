@@ -8,6 +8,17 @@ import { useI18n } from "@/components/providers/i18n-provider";
 import { useAuth } from "@/hooks/use-auth";
 import { ProfileShield } from "@/components/safety/profile-shield";
 import { ReportDialog } from "@/components/safety/report-dialog";
+import {
+  translateCategoryName,
+  translateFrequency,
+  translateGoal,
+  translateIntensity,
+  translateLanguageName,
+  translateLevel,
+  translateLookingFor,
+  translateSportName,
+  translateTimePeriod,
+} from "@/lib/i18n";
 import { safeStorageImageUrl } from "@/lib/supabase/storage-url";
 
 type ProfileRow = {
@@ -89,7 +100,7 @@ export default function PublicPlayerPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const { supabase, user, isAuthLoading } = useAuth();
-  const { details } = useI18n();
+  const { locale, details } = useI18n();
   const tp = details.players;
   const pf = details.profileFull;
   const localizedDayNames: Record<number, string> = {
@@ -578,7 +589,7 @@ export default function PublicPlayerPage() {
                             <div>
                               <div className="flex flex-wrap items-center gap-2">
                                 <h3 className="text-lg font-semibold">
-                                  {sport.sport_name}
+                                  {translateSportName(locale, sport.sport_name)}
                                 </h3>
 
                                 {sport.is_primary && (
@@ -590,14 +601,14 @@ export default function PublicPlayerPage() {
 
                               {sport.category && (
                                 <p className="mt-1 text-sm text-slate-500">
-                                  {sport.category}
+                                  {translateCategoryName(locale, sport.category)}
                                 </p>
                               )}
                             </div>
 
                             {sport.level && (
                               <span className="rounded-full border border-white/10 px-3 py-2 text-sm text-slate-300">
-                                {sport.level}
+                                {translateLevel(locale, sport.level)}
                               </span>
                             )}
                           </div>
@@ -605,13 +616,13 @@ export default function PublicPlayerPage() {
                           <div className="mt-4 flex flex-wrap gap-2">
                             {sport.preferred_intensity && (
                               <span className="rounded-full bg-white/5 px-3 py-2 text-xs text-slate-300">
-                                {sport.preferred_intensity}
+                                {translateIntensity(locale, sport.preferred_intensity)}
                               </span>
                             )}
 
                             {sport.frequency && (
                               <span className="rounded-full bg-white/5 px-3 py-2 text-xs text-slate-300">
-                                {sport.frequency}
+                                {translateFrequency(locale, sport.frequency)}
                               </span>
                             )}
 
@@ -620,7 +631,7 @@ export default function PublicPlayerPage() {
                                 key={goal}
                                 className="rounded-full border border-white/10 px-3 py-2 text-xs text-slate-300"
                               >
-                                {goal}
+                                {translateGoal(locale, goal)}
                               </span>
                             ))}
                           </div>
@@ -656,7 +667,7 @@ export default function PublicPlayerPage() {
                                     key={period}
                                     className="rounded-full bg-white/5 px-3 py-2 text-xs text-slate-300"
                                   >
-                                    {period}
+                                    {translateTimePeriod(locale, period)}
                                   </span>
                                 ))}
                               </div>
@@ -687,7 +698,7 @@ export default function PublicPlayerPage() {
                           key={language}
                           className="rounded-full border border-white/10 px-3 py-2 text-sm text-slate-300"
                         >
-                          {language}
+                          {translateLanguageName(locale, language)}
                         </span>
                       ))}
                     </div>
@@ -709,7 +720,7 @@ export default function PublicPlayerPage() {
                           key={option}
                           className="rounded-full bg-lime-400/10 px-3 py-2 text-sm text-lime-300"
                         >
-                          {option}
+                          {translateLookingFor(locale, option)}
                         </span>
                       ))}
                     </div>

@@ -1,7 +1,9 @@
+import { sports as allSports } from "@/data/sports";
 import { describe, expect, it } from "vitest";
 import {
   detectLocaleFromHeader,
   formatMessage,
+  getCatalog,
   getDetailsMessages,
   getMessages,
   LOCALE_METADATA,
@@ -16,6 +18,8 @@ describe("i18n configuration and dictionaries", () => {
     const baseSections = Object.keys(base) as Array<keyof typeof base>;
     const baseDetails = getDetailsMessages("en");
     const baseDetailSections = Object.keys(baseDetails) as Array<keyof typeof baseDetails>;
+    const baseCatalog = getCatalog("en");
+    const baseCatalogSections = Object.keys(baseCatalog) as Array<keyof typeof baseCatalog>;
 
     for (const locale of SUPPORTED_LOCALES) {
       const dict = getMessages(locale);
@@ -28,6 +32,17 @@ describe("i18n configuration and dictionaries", () => {
       expect(Object.keys(details)).toEqual(baseDetailSections);
       for (const section of baseDetailSections) {
         expect(Object.keys(details[section])).toEqual(Object.keys(baseDetails[section]));
+      }
+
+      const catalog = getCatalog(locale);
+      expect(Object.keys(catalog)).toEqual(baseCatalogSections);
+      for (const section of baseCatalogSections) {
+        expect(Object.keys(catalog[section])).toEqual(Object.keys(baseCatalog[section]));
+      }
+
+      for (const sport of allSports) {
+        expect(catalog.sports[sport.name as keyof typeof catalog.sports]).toBeTruthy();
+        expect(catalog.categories[sport.category as keyof typeof catalog.categories]).toBeTruthy();
       }
     }
   });
