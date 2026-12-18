@@ -13,7 +13,6 @@ import PlayerCard, {
 } from "@/components/PlayerCard";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { useAuth } from "@/hooks/use-auth";
-import { resolveApproximateGeoPoint } from "@/lib/geo/cities";
 import { getSortedSports, translateSportName } from "@/lib/i18n";
 
 export default function DiscoverPage() {
@@ -203,14 +202,13 @@ export default function DiscoverPage() {
 
   const mapMarkers = useMemo<PrivacyMapMarker[]>(() => {
     return filteredPlayers.flatMap((player) => {
-      const point = resolveApproximateGeoPoint({
-        city: player.city,
-        country: player.country,
-        approxLatitude: player.approxLatitude,
-        approxLongitude: player.approxLongitude,
-        seed: player.id,
-      });
-      if (!point) return [];
+      if (
+        !player.showOnMap ||
+        typeof player.approxLatitude !== "number" ||
+        typeof player.approxLongitude !== "number"
+      ) {
+        return [];
+      }
       const primarySport =
         player.sports.find((item) => item.isPrimary)?.name ??
         player.sports[0]?.name;
@@ -223,8 +221,8 @@ export default function DiscoverPage() {
           badge: player.readyThisWeek
             ? engagement.trust.readyBadge
             : undefined,
-          lat: point.lat,
-          lng: point.lng,
+          lat: player.approxLatitude,
+          lng: player.approxLongitude,
           href: `/players/${player.id}`,
           actionLabel: engagement.map.viewProfile,
         },

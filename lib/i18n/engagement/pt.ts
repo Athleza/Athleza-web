@@ -92,6 +92,8 @@ export const ptEngagement: EngagementMessages = {
     locationBlocked: "Permita a localização no navegador ou toque no mapa abaixo para definir sua área.",
     tapMapHint: "Toque no mapa para posicionar sua zona aproximada (~1,5 km). O endereço exato nunca é salvo.",
     yourZone: "Sua zona aproximada",
+    showOnMapLabel: "Mostrar minha zona aproximada no mapa de Descobrir",
+    showOnMapHint: "Opcional (desativado por padrão): apenas uma área aproximada (~1,5 km) é exibida, nunca seu endereço exato.",
   },
   trust: {
     readyTitle: "Status da semana",

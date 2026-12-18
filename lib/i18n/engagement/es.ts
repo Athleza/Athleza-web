@@ -92,6 +92,8 @@ export const esEngagement: EngagementMessages = {
     locationBlocked: "Permite la ubicación en el navegador o toca el mapa para elegir tu zona.",
     tapMapHint: "Toca el mapa para fijar tu zona aproximada (~1,5 km). Nunca guardamos tu dirección exacta.",
     yourZone: "Tu zona aproximada",
+    showOnMapLabel: "Mostrar mi zona aproximada en el mapa de Descubrir",
+    showOnMapHint: "Opcional y desactivado por defecto: solo se comparte un área redondeada (~1,5 km), nunca tu dirección exacta.",
   },
   trust: {
     readyTitle: "Estado semanal",

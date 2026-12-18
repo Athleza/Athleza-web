@@ -33,6 +33,7 @@ export type PlayerCardData = {
 
   availabilityLabel?: string;
   readyThisWeek?: boolean;
+  showOnMap?: boolean;
   approxLatitude?: number;
   approxLongitude?: number;
   matchPercentage?: number;

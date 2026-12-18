@@ -92,6 +92,8 @@ export const zhEngagement: EngagementMessages = {
     locationBlocked: "请在浏览器中允许定位，或直接在下方地图上点击选择区域。",
     tapMapHint: "点击地图任意位置设置你的约 1.5 公里活动区域（绝不会保存精确地址）。",
     yourZone: "你的大致区域",
+    showOnMapLabel: "在发现地图上显示我的大致区域",
+    showOnMapHint: "仅限主动开启（默认关闭）：只展示约 1.5 公里模糊区域，绝不显示精确街道地址。",
   },
   trust: {
     readyTitle: "本周状态",

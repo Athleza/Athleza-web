@@ -92,6 +92,8 @@ export const frEngagement: EngagementMessages = {
     locationBlocked: "Autorisez la géolocalisation ou cliquez directement sur la carte ci-dessous.",
     tapMapHint: "Touchez la carte pour placer votre zone approximative (~1,5 km). L’adresse exacte n’est jamais enregistrée.",
     yourZone: "Votre zone approximative",
+    showOnMapLabel: "Afficher ma zone approximative sur la carte Découvrir",
+    showOnMapHint: "Optionnel (désactivé par défaut) : seule une zone arrondie (~1,5 km) est visible, jamais votre adresse exacte.",
   },
   trust: {
     readyTitle: "Disponibilité cette semaine",

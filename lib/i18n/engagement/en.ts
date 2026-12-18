@@ -90,6 +90,8 @@ export const enEngagement = {
     locationBlocked: "Allow location permission in your browser or tap the map below to set your area.",
     tapMapHint: "Tap anywhere on the map to place your approximate ~1.5 km zone (your exact address is never stored).",
     yourZone: "Your approximate zone",
+    showOnMapLabel: "Show my approximate zone on the Discover map",
+    showOnMapHint: "Opt-in only: off by default. Only a ~1.5 km rounded area is shared, never your street address.",
   },
   trust: {
     readyTitle: "Weekly training status",

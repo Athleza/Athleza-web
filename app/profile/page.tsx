@@ -83,6 +83,7 @@ export default function ProfilePage() {
   const [locationVisibility, setLocationVisibility] = useState("city");
   const [profileVisibility, setProfileVisibility] = useState("public");
   const [readyThisWeek, setReadyThisWeek] = useState(false);
+  const [showOnMap, setShowOnMap] = useState(false);
   const [approxLat, setApproxLat] = useState<number | null>(null);
   const [approxLng, setApproxLng] = useState<number | null>(null);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
@@ -144,6 +145,7 @@ export default function ProfilePage() {
         setSearchRadius(data.search_radius_km || 10);
         setLocationVisibility(data.location_visibility || "city");
         setProfileVisibility(data.profile_visibility || "public");
+        setShowOnMap(Boolean((data as { show_on_map?: boolean | null }).show_on_map));
         if (
           typeof data.latitude === "number" &&
           typeof data.longitude === "number"
@@ -399,8 +401,10 @@ export default function ProfilePage() {
     setMessage("");
     setIsSaving(true);
 
+    const allowMapCoords = showOnMap && locationVisibility !== "hidden";
+
     let coords =
-      locationVisibility === "hidden"
+      !allowMapCoords
         ? null
         : approxLat !== null && approxLng !== null
           ? {
@@ -410,7 +414,7 @@ export default function ProfilePage() {
             }
           : resolveCityCoordinates(cityName.trim(), countryName.trim());
 
-    if (!coords && locationVisibility !== "hidden" && cityName.trim()) {
+    if (!coords && allowMapCoords && cityName.trim()) {
       try {
         const params = new URLSearchParams({
           city: cityName.trim(),
@@ -457,6 +461,7 @@ export default function ProfilePage() {
       ready_until: readyThisWeek
         ? new Date(Date.now() + 7 * 24 * 3_600_000).toISOString()
         : null,
+      show_on_map: allowMapCoords,
     };
 
     let { error } = await supabase.from("profiles").upsert(readyPayload);
@@ -710,17 +715,38 @@ export default function ProfilePage() {
             </div>
 
             {locationVisibility !== "hidden" && (
-              <ProfileZonePicker
-                latitude={approxLat}
-                longitude={approxLng}
-                searchRadiusKm={searchRadius}
-                onSelectZone={({ lat, lng, city, country }) => {
-                  setApproxLat(lat);
-                  setApproxLng(lng);
-                  if (city) setCityName(city);
-                  if (country) setCountryName(country);
-                }}
-              />
+              <div className="mt-6 space-y-3">
+                <label className="flex cursor-pointer items-start justify-between gap-4 rounded-2xl border border-white/10 bg-slate-900 p-4">
+                  <div>
+                    <p className="text-sm font-medium text-white">
+                      {engagement.map.showOnMapLabel}
+                    </p>
+                    <p className="mt-1 text-xs text-slate-400">
+                      {engagement.map.showOnMapHint}
+                    </p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={showOnMap}
+                    onChange={(event) => setShowOnMap(event.target.checked)}
+                    className="mt-1 h-5 w-5 accent-lime-400"
+                  />
+                </label>
+
+                {showOnMap && (
+                  <ProfileZonePicker
+                    latitude={approxLat}
+                    longitude={approxLng}
+                    searchRadiusKm={searchRadius}
+                    onSelectZone={({ lat, lng, city, country }) => {
+                      setApproxLat(lat);
+                      setApproxLng(lng);
+                      if (city) setCityName(city);
+                      if (country) setCountryName(country);
+                    }}
+                  />
+                )}
+              </div>
             )}
 
             <div className="mt-5">
@@ -866,17 +892,38 @@ export default function ProfilePage() {
             </div>
 
             {locationVisibility !== "hidden" && (
-              <ProfileZonePicker
-                latitude={approxLat}
-                longitude={approxLng}
-                searchRadiusKm={searchRadius}
-                onSelectZone={({ lat, lng, city, country }) => {
-                  setApproxLat(lat);
-                  setApproxLng(lng);
-                  if (city) setCityName(city);
-                  if (country) setCountryName(country);
-                }}
-              />
+              <div className="mt-6 space-y-3">
+                <label className="flex cursor-pointer items-start justify-between gap-4 rounded-2xl border border-white/10 bg-slate-900 p-4">
+                  <div>
+                    <p className="text-sm font-medium text-white">
+                      {engagement.map.showOnMapLabel}
+                    </p>
+                    <p className="mt-1 text-xs text-slate-400">
+                      {engagement.map.showOnMapHint}
+                    </p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={showOnMap}
+                    onChange={(event) => setShowOnMap(event.target.checked)}
+                    className="mt-1 h-5 w-5 accent-lime-400"
+                  />
+                </label>
+
+                {showOnMap && (
+                  <ProfileZonePicker
+                    latitude={approxLat}
+                    longitude={approxLng}
+                    searchRadiusKm={searchRadius}
+                    onSelectZone={({ lat, lng, city, country }) => {
+                      setApproxLat(lat);
+                      setApproxLng(lng);
+                      if (city) setCityName(city);
+                      if (country) setCountryName(country);
+                    }}
+                  />
+                )}
+              </div>
             )}
 
             <div className="mt-5">

@@ -31,6 +31,7 @@ type DiscoverProfile = {
   ready_this_week?: boolean | null;
   approx_latitude?: number | null;
   approx_longitude?: number | null;
+  show_on_map?: boolean | null;
 };
 
 type DiscoverSport = {
@@ -64,7 +65,8 @@ const DISCOVER_PROFILE_COLUMNS_V2 = `
   ${DISCOVER_PROFILE_COLUMNS},
   ready_this_week,
   approx_latitude,
-  approx_longitude
+  approx_longitude,
+  show_on_map
 `;
 
 function logFailure(
@@ -201,15 +203,27 @@ function buildPlayers(
       matchReasons.push("You may still be a good sports match");
     }
 
-    const targetPoint = resolveApproximateGeoPoint({
-      city: profile.city_name,
-      country: profile.country_name,
-      approxLatitude: profile.approx_latitude,
-      approxLongitude: profile.approx_longitude,
-      seed: profile.id,
-    });
+    const showOnMap = Boolean(profile.show_on_map);
+    const targetPoint = showOnMap
+      ? resolveApproximateGeoPoint({
+          city: profile.city_name,
+          country: profile.country_name,
+          approxLatitude: profile.approx_latitude,
+          approxLongitude: profile.approx_longitude,
+          seed: profile.id,
+        })
+      : null;
+    const distancePoint =
+      targetPoint ??
+      resolveApproximateGeoPoint({
+        city: profile.city_name,
+        country: profile.country_name,
+        seed: profile.id,
+      });
     const distanceKm =
-      myOrigin && targetPoint ? approximateDistanceKm(myOrigin, targetPoint) : undefined;
+      myOrigin && distancePoint
+        ? approximateDistanceKm(myOrigin, distancePoint)
+        : undefined;
 
     return {
       id: profile.id,
@@ -224,6 +238,7 @@ function buildPlayers(
       languages: profile.languages || [],
       lookingFor: profile.looking_for || [],
       readyThisWeek: Boolean(profile.ready_this_week),
+      showOnMap,
       approxLatitude: targetPoint?.lat,
       approxLongitude: targetPoint?.lng,
       availabilityLabel: "",
