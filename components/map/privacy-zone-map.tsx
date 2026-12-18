@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type LType from "leaflet";
 import { MapPin, Minus, Plus, RotateCcw, ShieldCheck } from "lucide-react";
 
@@ -24,15 +24,33 @@ export type PrivacyMapMarker = {
   actionLabel: string;
 };
 
-const DARK_TILE_URL =
-  "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png";
-const OSM_FALLBACK_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+const OSM_TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+const OSM_FR_FALLBACK_URL =
+  "https://{s}.tile.openstreetmap.fr/osmfr/{z}/{x}/{y}.png";
+
+function deconflictMarkers(markers: PrivacyMapMarker[]): PrivacyMapMarker[] {
+  const counts = new Map<string, number>();
+  return markers.map((marker) => {
+    const key = `${marker.lat.toFixed(2)},${marker.lng.toFixed(2)}`;
+    const index = counts.get(key) ?? 0;
+    counts.set(key, index + 1);
+    if (index === 0) return marker;
+    const angle = index * 2.39996; // Golden angle spread inside ~1 km zone
+    const radius = 0.006 * Math.sqrt(index);
+    return {
+      ...marker,
+      lat: Number((marker.lat + Math.sin(angle) * radius).toFixed(4)),
+      lng: Number((marker.lng + Math.cos(angle) * radius).toFixed(4)),
+    };
+  });
+}
 
 export function PrivacyZoneMap({
-  markers,
+  markers: rawMarkers,
 }: {
   markers: PrivacyMapMarker[];
 }) {
+  const markers = useMemo(() => deconflictMarkers(rawMarkers), [rawMarkers]);
   const { locale, engagement, format } = useI18n();
   const m = engagement.map;
   const [selectedId, setSelectedId] = useState<string | null>(
@@ -107,19 +125,19 @@ export function PrivacyZoneMap({
       });
 
       let fallbackApplied = false;
-      const primaryLayer = L.tileLayer(DARK_TILE_URL, {
-        subdomains: "abcd",
+      const primaryLayer = L.tileLayer(OSM_TILE_URL, {
         maxZoom: 14,
-        attribution: "&copy; OpenStreetMap &copy; CARTO",
+        attribution: "&copy; OpenStreetMap contributors",
       });
 
       primaryLayer.on("tileerror", () => {
         if (fallbackApplied || cancelled) return;
         fallbackApplied = true;
         primaryLayer.remove();
-        L.tileLayer(OSM_FALLBACK_URL, {
+        L.tileLayer(OSM_FR_FALLBACK_URL, {
+          subdomains: "abc",
           maxZoom: 14,
-          attribution: "&copy; OpenStreetMap",
+          attribution: "&copy; OpenStreetMap contributors",
         }).addTo(map);
       });
 
@@ -166,7 +184,12 @@ export function PrivacyZoneMap({
 
     group.clearLayers();
 
-    for (const marker of markers) {
+    const ordered = [
+      ...markers.filter((item) => item.id !== activeSelectedId),
+      ...markers.filter((item) => item.id === activeSelectedId),
+    ];
+
+    for (const marker of ordered) {
       const isSelected = marker.id === activeSelectedId;
 
       const zoneCircle = L.circle([marker.lat, marker.lng], {

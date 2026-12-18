@@ -142,6 +142,10 @@
   font-family: inherit;
 }
 
+.leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(88%) saturate(75%);
+}
+
 .leaflet-control-attribution {
   background: rgba(2, 6, 23, 0.78) !important;
   color: rgba(226, 232, 240, 0.7) !important;
