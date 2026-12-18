@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   description: "Connect with athletes, training partners, and sports communities.",
   applicationName: APP_NAME,
   openGraph: { type: "website", siteName: APP_NAME, title: APP_NAME, description: "Connect with athletes, training partners, and sports communities." },
-  twitter: { card: "summary", title: APP_NAME, description: "Connect with athletes, training partners, and sports communities." },
+  twitter: { card: "summary_large_image", title: APP_NAME, description: "Connect with athletes, training partners, and sports communities." },
   alternates: { canonical: "/" },
 };
 
