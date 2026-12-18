@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { useI18n } from "@/components/providers/i18n-provider";
 import { useAuth } from "@/hooks/use-auth";
 import { ProfileShield } from "@/components/safety/profile-shield";
 import { ReportDialog } from "@/components/safety/report-dialog";
@@ -88,6 +89,18 @@ export default function PublicPlayerPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const { supabase, user, isAuthLoading } = useAuth();
+  const { details } = useI18n();
+  const tp = details.players;
+  const pf = details.profileFull;
+  const localizedDayNames: Record<number, string> = {
+    0: pf.sun,
+    1: pf.mon,
+    2: pf.tue,
+    3: pf.wed,
+    4: pf.thu,
+    5: pf.fri,
+    6: pf.sat,
+  };
 
   const playerId = params.id;
   const currentUserId = user?.id ?? "";
@@ -513,16 +526,16 @@ export default function PublicPlayerPage() {
                         className="rounded-xl bg-lime-400 px-6 py-3 font-semibold text-slate-950 transition hover:bg-lime-300 disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         {isSendingRequest
-                          ? "Please wait..."
+                          ? tp.pleaseWait
                           : connectionStatus === "pending" && isIncomingRequest
-                            ? "Review request"
+                            ? tp.reviewRequest
                             : connectionStatus === "pending"
-                              ? "Cancel request"
-                              : "Connect"}
+                              ? tp.cancelRequest
+                              : tp.connect}
                       </button>
                     )}
 
-                    <button type="button" onClick={() => void handleBlock()} className="rounded-xl border border-white/10 px-5 py-3 font-semibold text-slate-200 transition hover:bg-white/5">{isBlocked ? "Unblock" : "Block"}</button>
+                    <button type="button" onClick={() => void handleBlock()} className="rounded-xl border border-white/10 px-5 py-3 font-semibold text-slate-200 transition hover:bg-white/5">{isBlocked ? tp.unblock : tp.block}</button>
                     <ReportDialog targetType="user" targetId={playerId} />
                   </>
                 )}
@@ -531,7 +544,7 @@ export default function PublicPlayerPage() {
 
             {profile.bio && (
               <div className="mt-10">
-                <h2 className="text-xl font-semibold">About</h2>
+                <h2 className="text-xl font-semibold">{tp.about}</h2>
 
                 <p className="mt-3 max-w-3xl leading-7 text-slate-400">
                   {profile.bio}
@@ -543,16 +556,16 @@ export default function PublicPlayerPage() {
               <div className="space-y-8">
                 <section>
                   <div className="flex items-center justify-between gap-4">
-                    <h2 className="text-xl font-semibold">Sports</h2>
+                    <h2 className="text-xl font-semibold">{tp.sports}</h2>
 
                     <p className="text-sm text-slate-500">
-                      {sports.length} selected
+                      {sports.length}
                     </p>
                   </div>
 
                   {sports.length === 0 ? (
                     <div className="mt-4 rounded-2xl border border-dashed border-white/10 p-6 text-sm text-slate-500">
-                      No sports added yet.
+                      {tp.noSportsYet}
                     </div>
                   ) : (
                     <div className="mt-4 space-y-4">
@@ -570,7 +583,7 @@ export default function PublicPlayerPage() {
 
                                 {sport.is_primary && (
                                   <span className="rounded-full bg-lime-400/10 px-3 py-1 text-xs font-medium text-lime-300">
-                                    Primary sport
+                                    {tp.primarySportBadge}
                                   </span>
                                 )}
                               </div>
@@ -618,11 +631,11 @@ export default function PublicPlayerPage() {
                 </section>
 
                 <section>
-                  <h2 className="text-xl font-semibold">Availability</h2>
+                  <h2 className="text-xl font-semibold">{tp.availability}</h2>
 
                   {availability.length === 0 ? (
                     <div className="mt-4 rounded-2xl border border-dashed border-white/10 p-6 text-sm text-slate-500">
-                      Availability has not been shared.
+                      {tp.noAvailYet}
                     </div>
                   ) : (
                     <div className="mt-4 rounded-2xl border border-white/10 bg-slate-950/60 p-5">
@@ -634,7 +647,7 @@ export default function PublicPlayerPage() {
                               className="flex flex-col gap-2 border-b border-white/5 pb-4 last:border-b-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
                             >
                               <p className="font-medium text-slate-200">
-                                {dayNames[Number(day)]}
+                                {localizedDayNames[Number(day)] ?? dayNames[Number(day)]}
                               </p>
 
                               <div className="flex flex-wrap gap-2">
@@ -654,8 +667,7 @@ export default function PublicPlayerPage() {
 
                       {flexibleSchedule && (
                         <p className="mt-5 rounded-xl bg-lime-400/10 px-4 py-3 text-sm text-lime-300">
-                          Their schedule may be flexible and should be
-                          confirmed before making plans.
+                          {tp.flexibleHint}
                         </p>
                       )}
                     </div>
@@ -665,7 +677,7 @@ export default function PublicPlayerPage() {
 
               <aside className="space-y-6">
                 <section className="rounded-2xl border border-white/10 bg-slate-950/60 p-5">
-                  <h2 className="font-semibold">Languages</h2>
+                  <h2 className="font-semibold">{tp.languages}</h2>
 
                   {profile.languages &&
                     profile.languages.length > 0 ? (
@@ -681,13 +693,13 @@ export default function PublicPlayerPage() {
                     </div>
                   ) : (
                     <p className="mt-3 text-sm text-slate-500">
-                      No languages shared.
+                      {tp.noLanguages}
                     </p>
                   )}
                 </section>
 
                 <section className="rounded-2xl border border-white/10 bg-slate-950/60 p-5">
-                  <h2 className="font-semibold">Open to</h2>
+                  <h2 className="font-semibold">{tp.openTo}</h2>
 
                   {profile.looking_for &&
                     profile.looking_for.length > 0 ? (
@@ -703,19 +715,17 @@ export default function PublicPlayerPage() {
                     </div>
                   ) : (
                     <p className="mt-3 text-sm text-slate-500">
-                      No preferences shared.
+                      {tp.noPrefs}
                     </p>
                   )}
                 </section>
 
                 {!isOwnProfile && (
                   <section className="rounded-2xl border border-white/10 bg-slate-950/60 p-5">
-                    <h2 className="font-semibold">Safety reminder</h2>
+                    <h2 className="font-semibold">{tp.safetyTitle}</h2>
 
                     <p className="mt-3 text-sm leading-6 text-slate-500">
-                      Meet in a public place, confirm the activity details,
-                      and avoid sharing sensitive personal information too
-                      early.
+                      {tp.safetyBody}
                     </p>
                   </section>
                 )}

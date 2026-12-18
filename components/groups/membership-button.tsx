@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Check, Clock3, LogOut, UserPlus } from "lucide-react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { useI18n } from "@/components/providers/i18n-provider";
 import { Button } from "@/components/ui/button";
 import type { GroupPrivacy, MembershipSummary } from "@/lib/groups/types";
 
@@ -22,6 +23,8 @@ export function MembershipButton({
   onChange: (membership: MembershipSummary | null) => void;
   compact?: boolean;
 }) {
+  const { messages, details } = useI18n();
+  const gf = details.groupsFull;
   const [isWorking, setIsWorking] = useState(false);
   const [error, setError] = useState("");
   const active = membership?.status === "active";
@@ -51,12 +54,12 @@ export function MembershipButton({
   }
 
   if (owner) {
-    return <Button size={compact ? "sm" : "default"} variant="outline" disabled><Check />Owner</Button>;
+    return <Button size={compact ? "sm" : "default"} variant="outline" disabled><Check />{gf.owner}</Button>;
   }
   if (pending) {
     return (
       <div className="flex flex-col items-end gap-1">
-        <Button size={compact ? "sm" : "default"} variant="outline" disabled><Clock3 />Pending</Button>
+        <Button size={compact ? "sm" : "default"} variant="outline" disabled><Clock3 />{gf.pending}</Button>
         {error && <span className="max-w-48 text-xs text-destructive">{error}</span>}
       </div>
     );
@@ -65,7 +68,7 @@ export function MembershipButton({
     return (
       <div className="flex flex-col items-end gap-1">
         <Button size={compact ? "sm" : "default"} variant="outline" onClick={leave} disabled={isWorking}>
-          <LogOut />{isWorking ? "Leaving…" : "Leave"}
+          <LogOut />{isWorking ? gf.leaving : gf.leave}
         </Button>
         {error && <span className="max-w-48 text-xs text-destructive">{error}</span>}
       </div>
@@ -74,7 +77,7 @@ export function MembershipButton({
   return (
     <div className="flex flex-col items-end gap-1">
       <Button size={compact ? "sm" : "default"} onClick={join} disabled={isWorking}>
-        <UserPlus />{isWorking ? "Working…" : privacy === "private" ? "Request to join" : "Join group"}
+        <UserPlus />{isWorking ? gf.working : privacy === "private" ? gf.requestJoin : messages.groups.joinGroup}
       </Button>
       {error && <span className="max-w-48 text-xs text-destructive">{error}</span>}
     </div>

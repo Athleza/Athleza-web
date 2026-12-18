@@ -1,7 +1,10 @@
+"use client";
+
 import Link from "next/link";
 import { ChevronRight, MessageCircle } from "lucide-react";
 
 import type { InboxConversation } from "@/lib/messages/get-message-inbox";
+import { useI18n } from "@/components/providers/i18n-provider";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Surface } from "@/components/ui/surface";
@@ -14,19 +17,19 @@ type MessageInboxProps = {
   conversationBasePath?: "/messages" | "/rooms";
 };
 
-function formatMessageTime(value: string) {
+function formatMessageTime(value: string, locale: string) {
   const date = new Date(value);
   const today = new Date();
   const sameDay = date.toDateString() === today.toDateString();
 
   if (sameDay) {
-    return new Intl.DateTimeFormat(undefined, {
+    return new Intl.DateTimeFormat(locale, {
       hour: "numeric",
       minute: "2-digit",
     }).format(date);
   }
 
-  return new Intl.DateTimeFormat(undefined, {
+  return new Intl.DateTimeFormat(locale, {
     month: "short",
     day: "numeric",
     year: date.getFullYear() === today.getFullYear() ? undefined : "numeric",
@@ -38,13 +41,15 @@ export function MessageInbox({
   currentUserId,
   conversationBasePath = "/messages",
 }: MessageInboxProps) {
+  const { locale, messages, details } = useI18n();
+
   if (conversations.length === 0) {
     return (
       <Surface variant="glass">
         <EmptyState
           icon={MessageCircle}
-          title="No conversations yet"
-          description="Connect with another athlete to start a conversation."
+          title={messages.rooms.emptyTitle}
+          description={messages.rooms.emptyDesc}
         />
       </Surface>
     );
@@ -59,8 +64,8 @@ export function MessageInbox({
           const lastMessage = conversation.lastMessage;
           const isUnread = conversation.unreadCount > 0;
           const preview = lastMessage
-            ? `${lastMessage.senderId === currentUserId ? "You: " : ""}${lastMessage.content}`
-            : "No messages yet";
+            ? `${lastMessage.senderId === currentUserId ? details.roomsFull.youPrefix : ""}${lastMessage.content}`
+            : details.roomsFull.noMessagesYet;
 
           return (
             <li key={conversation.id}>
@@ -104,7 +109,7 @@ export function MessageInbox({
                         dateTime={lastMessage.createdAt}
                         className="shrink-0 text-xs text-muted-foreground"
                       >
-                        {formatMessageTime(lastMessage.createdAt)}
+                        {formatMessageTime(lastMessage.createdAt, locale)}
                       </time>
                     )}
                   </div>
@@ -132,7 +137,7 @@ export function MessageInbox({
                     )}
                     <ChevronRight
                       aria-hidden="true"
-                      className="hidden size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 sm:block"
+                      className="hidden size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5 sm:block"
                     />
                   </div>
                 </div>

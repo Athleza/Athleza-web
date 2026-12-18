@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   detectLocaleFromHeader,
   formatMessage,
+  getDetailsMessages,
   getMessages,
   LOCALE_METADATA,
   normalizeLocale,
@@ -13,12 +14,20 @@ describe("i18n configuration and dictionaries", () => {
     expect(SUPPORTED_LOCALES).toEqual(["en", "fr", "es", "pt", "ar", "hi", "zh", "fa"]);
     const base = getMessages("en");
     const baseSections = Object.keys(base) as Array<keyof typeof base>;
+    const baseDetails = getDetailsMessages("en");
+    const baseDetailSections = Object.keys(baseDetails) as Array<keyof typeof baseDetails>;
 
     for (const locale of SUPPORTED_LOCALES) {
       const dict = getMessages(locale);
       expect(Object.keys(dict)).toEqual(baseSections);
       for (const section of baseSections) {
         expect(Object.keys(dict[section])).toEqual(Object.keys(base[section]));
+      }
+
+      const details = getDetailsMessages(locale);
+      expect(Object.keys(details)).toEqual(baseDetailSections);
+      for (const section of baseDetailSections) {
+        expect(Object.keys(details[section])).toEqual(Object.keys(baseDetails[section]));
       }
     }
   });

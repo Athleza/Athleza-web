@@ -40,8 +40,9 @@ function attachProfiles(
 export default function ConnectionsPage() {
     const router = useRouter();
     const { supabase, user, isAuthLoading } = useAuth();
-    const { messages } = useI18n();
+    const { messages, details } = useI18n();
     const t = messages.connections;
+    const cf = details.connectionsFull;
     const [sentRequests, setSentRequests] = useState<ConnectionRequest[]>([]);
 
     const [currentUserId, setCurrentUserId] = useState("");
@@ -212,16 +213,16 @@ export default function ConnectionsPage() {
 
                 {isLoading ? (
                     <p className="mt-10 text-slate-400">
-                        Loading requests...
+                        {messages.common.loading}
                     </p>
                 ) : requests.length === 0 ? (
                     <div className="mt-10 rounded-3xl border border-dashed border-white/10 p-10 text-center">
                         <h2 className="text-xl font-semibold">
-                            No pending requests
+                            {cf.noPending}
                         </h2>
 
                         <p className="mt-3 text-slate-500">
-                            New connection requests will appear here.
+                            {cf.noPendingDesc}
                         </p>
 
                         <Link
@@ -275,7 +276,7 @@ export default function ConnectionsPage() {
                                                 href={`/players/${request.sender_id}`}
                                                 className="mt-2 inline-block text-sm font-medium text-lime-400 hover:text-lime-300"
                                             >
-                                                View profile
+                                                {t.viewProfile}
                                             </Link>
                                         </div>
                                     </div>
@@ -308,25 +309,25 @@ export default function ConnectionsPage() {
                 )}
                 <div className="mt-14">
                     <p className="text-sm font-semibold uppercase tracking-[0.2em] text-slate-500">
-                        Sent
+                        {cf.sentEyebrow}
                     </p>
 
                     <h2 className="mt-2 text-2xl font-semibold">
-                        Sent requests
+                        {cf.sentTitle}
                     </h2>
 
                     <p className="mt-2 text-sm text-slate-400">
-                        Requests waiting for a response.
+                        {cf.sentSubtitle}
                     </p>
 
                     {sentRequests.length === 0 ? (
                         <div className="mt-6 rounded-3xl border border-dashed border-white/10 p-8 text-center">
                             <h3 className="text-lg font-semibold">
-                                No sent requests
+                                {cf.noSent}
                             </h3>
 
                             <p className="mt-2 text-sm text-slate-500">
-                                Requests you send will appear here.
+                                {cf.noSentDesc}
                             </p>
                         </div>
                     ) : (
@@ -375,7 +376,7 @@ export default function ConnectionsPage() {
                                                         href={`/players/${request.receiver_id}`}
                                                         className="mt-2 inline-block text-sm font-medium text-lime-400 hover:text-lime-300"
                                                     >
-                                                        View profile
+                                                        {t.viewProfile}
                                                     </Link>
                                                 )}
                                             </div>
@@ -383,7 +384,7 @@ export default function ConnectionsPage() {
 
                                         <div className="flex items-center gap-3">
                                             <span className="rounded-full border border-amber-400/20 bg-amber-400/10 px-4 py-2 text-sm font-medium text-amber-300">
-                                                Pending
+                                                {messages.discover.pending}
                                             </span>
 
                                             <button
@@ -391,7 +392,7 @@ export default function ConnectionsPage() {
                                                 onClick={() => cancelSentRequest(request.id)}
                                                 className="rounded-xl border border-red-400/20 px-4 py-2 text-sm font-medium text-red-300 transition hover:bg-red-400/10"
                                             >
-                                                Cancel request
+                                                {cf.cancelRequest}
                                             </button>
                                         </div>
                                     </article>
@@ -401,25 +402,25 @@ export default function ConnectionsPage() {
                     )}
                     <div className="mt-14">
                         <p className="text-sm font-semibold uppercase tracking-[0.2em] text-slate-500">
-                            Network
+                            {cf.networkEyebrow}
                         </p>
 
                         <h2 className="mt-2 text-2xl font-semibold">
-                            My connections
+                            {cf.myConnections}
                         </h2>
 
                         <p className="mt-2 text-sm text-slate-400">
-                            Athletes you are connected with.
+                            {cf.myConnectionsDesc}
                         </p>
 
                         {connections.length === 0 ? (
                             <div className="mt-6 rounded-3xl border border-dashed border-white/10 p-8 text-center">
                                 <h3 className="text-lg font-semibold">
-                                    No connections yet
+                                    {cf.noConnections}
                                 </h3>
 
                                 <p className="mt-2 text-sm text-slate-500">
-                                    Accepted connections will appear here.
+                                    {cf.noConnectionsDesc}
                                 </p>
                             </div>
                         ) : (
@@ -478,14 +479,14 @@ export default function ConnectionsPage() {
                                                             href={`/players/${profileId}`}
                                                             className="mt-2 inline-block text-sm font-medium text-lime-400 hover:text-lime-300"
                                                         >
-                                                            View profile
+                                                            {t.viewProfile}
                                                         </Link>
                                                     )}
                                                 </div>
                                             </div>
 
                                             <span className="rounded-full border border-lime-400/20 bg-lime-400/10 px-4 py-2 text-sm font-medium text-lime-300">
-                                                Connected
+                                                {cf.connectedBadge}
                                             </span>
                                         </article>
                                     );

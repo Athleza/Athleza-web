@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { InlineError } from "@/components/ui/inline-error";
 import { Textarea } from "@/components/ui/textarea";
 import { ReportDialog } from "@/components/safety/report-dialog";
+import { useI18n } from "@/components/providers/i18n-provider";
 import { useAuth } from "@/hooks/use-auth";
 import {
   DIRECT_MESSAGE_MAX_LENGTH,
@@ -395,11 +396,13 @@ export function RoomConversation() {
   }
 
   const name = participant?.display_name ?? MEMBER_FALLBACK_NAME;
+  const { messages: i18nMessages, details, format } = useI18n();
+  const rf = details.roomsFull;
   if (isLoading || isAuthLoading) {
-    return <main className="grid min-h-[70svh] place-items-center text-muted-foreground"><LoaderCircle className="size-5 animate-spin" />Loading conversation…</main>;
+    return <main className="grid min-h-[70svh] place-items-center text-muted-foreground"><LoaderCircle className="size-5 animate-spin" />{rf.loadingConversation}</main>;
   }
   if (error && !participant) {
-    return <main className="mx-auto max-w-2xl px-4 py-16"><InlineError>{error}</InlineError><Button onClick={() => { setIsLoading(true); void loadInitial(); }} className="mt-4"><RefreshCw />Try again</Button></main>;
+    return <main className="mx-auto max-w-2xl px-4 py-16"><InlineError>{error}</InlineError><Button onClick={() => { setIsLoading(true); void loadInitial(); }} className="mt-4"><RefreshCw />{i18nMessages.common.retry}</Button></main>;
   }
 
   return (
@@ -407,7 +410,7 @@ export function RoomConversation() {
       <section className="mx-auto flex h-full min-h-0 w-full max-w-5xl flex-1 sm:px-4 sm:py-4 lg:px-6">
         <div className="flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden border-white/10 bg-slate-950/90 sm:rounded-3xl sm:border sm:bg-surface/80">
           <header className="flex shrink-0 items-center gap-3 border-b border-white/10 px-3 py-3 backdrop-blur-xl sm:px-5">
-            <Button nativeButton={false} render={<Link href="/rooms" />} variant="ghost" size="icon" aria-label="Back to rooms"><ArrowLeft /></Button>
+            <Button nativeButton={false} render={<Link href="/rooms" />} variant="ghost" size="icon" aria-label={rf.backToRooms}><ArrowLeft className="rtl:rotate-180" /></Button>
             <Avatar size="lg" className="size-11 bg-white/8">
               {participant?.avatar_url && <AvatarImage src={participant.avatar_url} alt="" />}
               <AvatarFallback className="font-semibold text-lime-300">{name.charAt(0).toUpperCase()}</AvatarFallback>
@@ -423,26 +426,26 @@ export function RoomConversation() {
             onScroll={updateNearBottom}
             className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4 sm:px-5"
           >
-            {hasMore && <div className="mb-4 text-center"><Button variant="ghost" size="sm" disabled={isLoadingOlder} onClick={() => void loadOlder()}>{isLoadingOlder ? <LoaderCircle className="animate-spin" /> : <RefreshCw />}Load older messages</Button></div>}
+            {hasMore && <div className="mb-4 text-center"><Button variant="ghost" size="sm" disabled={isLoadingOlder} onClick={() => void loadOlder()}>{isLoadingOlder ? <LoaderCircle className="animate-spin" /> : <RefreshCw />}{rf.loadOlder}</Button></div>}
             {error && <InlineError className="mb-4">{error}</InlineError>}
             {readError && <InlineError className="mb-4">{readError}</InlineError>}
             {messages.length === 0 ? (
-              <div className="grid min-h-full place-items-center text-center text-muted-foreground"><div><Send className="mx-auto size-7 text-lime-300" /><p className="mt-3 font-medium text-white">Start the conversation</p><p className="mt-1 text-sm">Send a message to {name}.</p></div></div>
+              <div className="grid min-h-full place-items-center text-center text-muted-foreground"><div><Send className="mx-auto size-7 text-lime-300" /><p className="mt-3 font-medium text-white">{rf.startConversation}</p><p className="mt-1 text-sm">{format(rf.sendMessageTo, { name })}</p></div></div>
             ) : (
               <div className="space-y-2.5">
                 {messages.map((message) => {
                   const mine = message.sender_id === user?.id;
                   return (
                     <div key={message.id} className={cn("flex", mine ? "justify-end" : "justify-start")}>
-                      <div className={cn("max-w-[86%] rounded-2xl px-3.5 py-2.5 sm:max-w-[72%]", mine ? "rounded-br-md bg-lime-300 text-slate-950" : "rounded-bl-md border border-white/8 bg-white/8")}>
-                        <p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-[15px] leading-5">{message.deleted_at ? "Message deleted" : message.content}</p>
+                      <div className={cn("max-w-[86%] rounded-2xl px-3.5 py-2.5 sm:max-w-[72%]", mine ? "rounded-ee-md bg-lime-300 text-slate-950" : "rounded-es-md border border-white/8 bg-white/8")}>
+                        <p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere] text-[15px] leading-5">{message.deleted_at ? rf.messageDeleted : message.content}</p>
                         <div className={cn("mt-1 flex items-center justify-end gap-1 text-[10px]", mine ? "text-slate-700" : "text-muted-foreground")}>
                           <time dateTime={message.created_at}>{formatTime(message.created_at)}</time>
-                          {message.edited_at && <span>edited</span>}
+                          {message.edited_at && <span>{rf.edited}</span>}
                           {mine && message.status === "sending" && <LoaderCircle className="size-3 animate-spin" aria-label="Sending" />}
-                          {mine && message.status === "failed" && <button type="button" className="inline-flex items-center gap-1 font-semibold text-red-700" onClick={() => void sendMessage(message.clientContent ?? message.content, message.id)}><RefreshCw className="size-3" />Retry</button>}
+                          {mine && message.status === "failed" && <button type="button" className="inline-flex items-center gap-1 font-semibold text-red-700" onClick={() => void sendMessage(message.clientContent ?? message.content, message.id)}><RefreshCw className="size-3" />{i18nMessages.common.retry}</button>}
                           {mine && !message.status && (message.read_at ? <CheckCheck className="size-3.5" aria-label="Read" /> : <Check className="size-3.5" aria-label="Sent" />)}
-                          {!mine && !message.status && <ReportDialog targetType="message" targetId={message.id} label="Report message" />}
+                          {!mine && !message.status && <ReportDialog targetType="message" targetId={message.id} label={details.players.report} />}
                         </div>
                       </div>
                     </div>
@@ -457,10 +460,10 @@ export function RoomConversation() {
             {composerError && <p role="alert" className="mb-2 text-xs text-red-300">{composerError}</p>}
             <div className="flex items-end gap-2">
               <div className="min-w-0 flex-1">
-                <Textarea value={content} maxLength={DIRECT_MESSAGE_MAX_LENGTH} rows={2} onChange={(event) => { setContent(event.target.value); setComposerError(""); }} onKeyDown={onKeyDown} placeholder={`Message ${name}`} aria-label={`Message ${name}`} className="max-h-36 min-h-11 resize-none [field-sizing:content]" />
-                <p className={cn("mt-1 text-right text-[10px] text-muted-foreground", content.length > DIRECT_MESSAGE_MAX_LENGTH - 200 && "text-amber-300")}>{content.length}/{DIRECT_MESSAGE_MAX_LENGTH}</p>
+                <Textarea value={content} maxLength={DIRECT_MESSAGE_MAX_LENGTH} rows={2} onChange={(event) => { setContent(event.target.value); setComposerError(""); }} onKeyDown={onKeyDown} placeholder={format(rf.messagePlaceholder, { name })} aria-label={format(rf.messagePlaceholder, { name })} className="max-h-36 min-h-11 resize-none [field-sizing:content]" />
+                <p className={cn("mt-1 text-end text-[10px] text-muted-foreground", content.length > DIRECT_MESSAGE_MAX_LENGTH - 200 && "text-amber-300")}>{content.length}/{DIRECT_MESSAGE_MAX_LENGTH}</p>
               </div>
-              <Button type="submit" size="icon-lg" disabled={isSending || !content.trim()} aria-label="Send message"><Send /></Button>
+              <Button type="submit" size="icon-lg" disabled={isSending || !content.trim()} aria-label={rf.sendMessageAria}><Send /></Button>
             </div>
           </form>
         </div>

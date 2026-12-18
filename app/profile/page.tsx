@@ -65,8 +65,9 @@ function avatarObjectPath(value: string | null) {
 export default function ProfilePage() {
   const router = useRouter();
   const { supabase, user, isAuthLoading } = useAuth();
-  const { messages } = useI18n();
+  const { messages, details, format } = useI18n();
   const t = messages.profile;
+  const pf = details.profileFull;
 
   const [userId, setUserId] = useState("");
   const [displayName, setDisplayName] = useState("");
@@ -401,7 +402,7 @@ export default function ProfilePage() {
   if (isLoading) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-transparent text-white">
-        <p className="text-slate-400">Loading your profile...</p>
+        <p className="text-slate-400">{pf.loadingProfile}</p>
       </main>
     );
   }
@@ -525,7 +526,7 @@ export default function ProfilePage() {
           </section>
 
           <section className="border-t border-white/10 pt-8">
-            <h2 className="text-xl font-semibold">Basic information</h2>
+            <h2 className="text-xl font-semibold">{pf.basicInfo}</h2>
 
             <div className="mt-5 grid gap-5 sm:grid-cols-2">
               <div>
@@ -533,14 +534,14 @@ export default function ProfilePage() {
                   htmlFor="displayName"
                   className="mb-2 block text-sm text-slate-300"
                 >
-                  Display name *
+                  {pf.displayNameLabel}
                 </label>
 
                 <input
                   id="displayName"
                   value={displayName}
                   onChange={(event) => setDisplayName(event.target.value)}
-                  placeholder="How should people call you?"
+                  placeholder={pf.displayNamePlaceholder}
                   className="w-full rounded-xl border border-white/10 bg-slate-900 px-4 py-3 outline-none focus:border-lime-400"
                 />
               </div>
@@ -550,7 +551,7 @@ export default function ProfilePage() {
                   htmlFor="birthDate"
                   className="mb-2 block text-sm text-slate-300"
                 >
-                  Date of birth
+                  {pf.birthDateLabel}
                 </label>
 
                 <input
@@ -562,7 +563,7 @@ export default function ProfilePage() {
                 />
 
                 <p className="mt-2 text-xs text-slate-500">
-                  Your full date of birth will remain private. Only your age may be shown on your public profile.
+                  {pf.birthDateHint}
                 </p>
               </div>
 
@@ -571,14 +572,14 @@ export default function ProfilePage() {
                   htmlFor="city"
                   className="mb-2 block text-sm text-slate-300"
                 >
-                  City *
+                  {pf.cityLabel}
                 </label>
 
                 <input
                   id="city"
                   value={cityName}
                   onChange={(event) => setCityName(event.target.value)}
-                  placeholder="Start typing your city"
+                  placeholder={pf.cityPlaceholder}
                   className="w-full rounded-xl border border-white/10 bg-slate-900 px-4 py-3 outline-none focus:border-lime-400"
                 />
               </div>
@@ -588,14 +589,14 @@ export default function ProfilePage() {
                   htmlFor="country"
                   className="mb-2 block text-sm text-slate-300"
                 >
-                  Country
+                  {pf.countryLabel}
                 </label>
 
                 <input
                   id="country"
                   value={countryName}
                   onChange={(event) => setCountryName(event.target.value)}
-                  placeholder="Optional"
+                  placeholder={messages.common.optional}
                   className="w-full rounded-xl border border-white/10 bg-slate-900 px-4 py-3 outline-none focus:border-lime-400"
                 />
               </div>
@@ -605,7 +606,7 @@ export default function ProfilePage() {
                   htmlFor="radius"
                   className="mb-2 block text-sm text-slate-300"
                 >
-                  Search radius
+                  {pf.searchRadiusLabel}
                 </label>
 
                 <select
@@ -631,8 +632,8 @@ export default function ProfilePage() {
                 htmlFor="bio"
                 className="mb-2 block text-sm text-slate-300"
               >
-                Short introduction
-                <span className="ml-2 text-slate-500">Optional</span>
+                {pf.bioLabel}
+                <span className="ms-2 text-slate-500">{messages.common.optional}</span>
               </label>
 
               <textarea
@@ -641,17 +642,17 @@ export default function ProfilePage() {
                 onChange={(event) => setBio(event.target.value)}
                 maxLength={300}
                 rows={4}
-                placeholder="Tell people a little about your sports interests and personality."
+                placeholder={pf.bioPlaceholder}
                 className="w-full resize-none rounded-xl border border-white/10 bg-slate-900 px-4 py-3 outline-none focus:border-lime-400"
               />
 
-              <p className="mt-2 text-right text-xs text-slate-500">
+              <p className="mt-2 text-end text-xs text-slate-500">
                 {bio.length}/300
               </p>
             </div>
 
             <section className="border-t border-white/10 pt-8">
-              <h2 className="text-xl font-semibold">Communication languages *</h2>
+              <h2 className="text-xl font-semibold">{pf.languagesLabel}</h2>
 
               <p className="mt-2 text-sm text-slate-400">
                 Select all languages you are comfortable using.
@@ -682,12 +683,11 @@ export default function ProfilePage() {
 
           <section className="border-t border-white/10 pt-8">
             <h2 className="text-xl font-semibold">
-              What are you open to finding? *
+              {pf.lookingForLabel}
             </h2>
 
             <p className="mt-2 text-sm text-slate-400">
-              Choose at least one. Dating is optional and can be disabled at
-              any time.
+              {pf.lookingForHint}
             </p>
 
             <div className="mt-5 grid gap-3 sm:grid-cols-2">
@@ -712,12 +712,12 @@ export default function ProfilePage() {
           </section>
 
           <section className="border-t border-white/10 pt-8">
-            <h2 className="text-xl font-semibold">Privacy</h2>
+            <h2 className="text-xl font-semibold">{pf.privacySectionLabel}</h2>
 
             <div className="mt-5 grid gap-5 sm:grid-cols-2">
               <div>
                 <label className="mb-2 block text-sm text-slate-300">
-                  Location visibility
+                  {pf.locationVisLabel}
                 </label>
 
                 <select
@@ -727,16 +727,16 @@ export default function ProfilePage() {
                   }
                   className="w-full rounded-xl border border-white/10 bg-slate-900 px-4 py-3 outline-none focus:border-lime-400"
                 >
-                  <option value="city">Show city only</option>
-                  <option value="approximate">Approximate area</option>
-                  <option value="distance">Distance only</option>
-                  <option value="hidden">Hidden</option>
+                  <option value="city">{pf.visCity}</option>
+                  <option value="approximate">{pf.visApprox}</option>
+                  <option value="distance">{pf.visDistance}</option>
+                  <option value="hidden">{pf.visHidden}</option>
                 </select>
               </div>
 
               <div>
                 <label className="mb-2 block text-sm text-slate-300">
-                  Profile visibility
+                  {pf.profileVisLabel}
                 </label>
 
                 <select
@@ -746,11 +746,20 @@ export default function ProfilePage() {
                   }
                   className="w-full rounded-xl border border-white/10 bg-slate-900 px-4 py-3 outline-none focus:border-lime-400"
                 >
-                  <option value="public">Visible to {APP_NAME} members</option>
-                  <option value="connections">Connections only</option>
-                  <option value="private">Private</option>
+                  <option value="public">{format(pf.visPublic, { appName: APP_NAME })}</option>
+                  <option value="connections">{pf.visConnections}</option>
+                  <option value="private">{pf.visPrivate}</option>
                 </select>
               </div>
+            </div>
+
+            <div className="mt-5">
+              <Link
+                href="/settings/account"
+                className="text-sm font-medium text-slate-400 underline hover:text-white"
+              >
+                {pf.accountSettingsLink}
+              </Link>
             </div>
           </section>
 

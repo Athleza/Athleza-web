@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { sports, SportOption } from "@/data/sports";
+import { useI18n } from "@/components/providers/i18n-provider";
 import { useAuth } from "@/hooks/use-auth";
 
 type SelectedSport = {
@@ -61,6 +62,8 @@ const frequencyOptions = [
 export default function SportsProfilePage() {
   const router = useRouter();
   const { supabase, user, isAuthLoading } = useAuth();
+  const { messages, details } = useI18n();
+  const pf = details.profileFull;
 
   const [userId, setUserId] = useState("");
   const [search, setSearch] = useState("");
@@ -276,19 +279,19 @@ export default function SportsProfilePage() {
       .insert(rows);
 
     if (insertError) {
-      setMessage("Your sports could not be saved. Please try again.");
+      setMessage(messages.common.genericError);
       setIsSaving(false);
       return;
     }
 
-    setMessage("Sports saved successfully.");
+    setMessage(pf.sportsSaved);
     setIsSaving(false);
   }
 
   if (isLoading) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-transparent text-white">
-        <p className="text-slate-400">Loading your sports...</p>
+        <p className="text-slate-400">{messages.common.loading}</p>
       </main>
     );
   }
@@ -298,27 +301,26 @@ export default function SportsProfilePage() {
       <section className="mx-auto max-w-6xl px-6 py-14">
         <div className="mb-10">
           <p className="text-sm font-semibold uppercase tracking-[0.25em] text-lime-400">
-            Your sports
+            {pf.sportsEyebrow}
           </p>
 
           <h1 className="mt-4 text-4xl font-bold">
-            What do you enjoy doing?
+            {pf.sportsTitle}
           </h1>
 
           <p className="mt-4 max-w-2xl text-slate-400">
-            Select one or more sports. Level, goals and frequency are
-            optional and can be completed later.
+            {pf.sportsSubtitle}
           </p>
         </div>
 
         <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
           <section className="flex flex-col rounded-3xl border border-white/10 bg-white/5 p-6 lg:sticky lg:top-24 lg:max-h-[calc(100svh-8rem)]">
-            <h2 className="text-xl font-semibold">Find a sport</h2>
+            <h2 className="text-xl font-semibold">{pf.findSport}</h2>
 
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search by sport or category..."
+              placeholder={pf.searchSportPlaceholder}
               className="mt-5 w-full shrink-0 rounded-xl border border-white/10 bg-slate-900 px-4 py-3 outline-none placeholder:text-slate-600 focus:border-lime-400"
             />
 
@@ -363,17 +365,17 @@ export default function SportsProfilePage() {
           <section className="space-y-5">
             <div>
               <h2 className="text-xl font-semibold">
-                Selected sports
+                {pf.selectedSports}
               </h2>
 
               <p className="mt-2 text-sm text-slate-400">
-                Choose one primary sport. Everything else is optional.
+                {pf.selectedSportsHint}
               </p>
             </div>
 
             {selectedSports.length === 0 && (
               <div className="rounded-3xl border border-dashed border-white/15 p-10 text-center text-slate-500">
-                No sports selected yet.
+                {pf.noSportsSelected}
               </div>
             )}
 
@@ -398,7 +400,7 @@ export default function SportsProfilePage() {
                     onClick={() => removeSport(item.sport.id)}
                     className="text-sm text-red-300 hover:text-red-200"
                   >
-                    Remove
+                    {messages.common.remove}
                   </button>
                 </div>
 
@@ -413,15 +415,15 @@ export default function SportsProfilePage() {
                     className="h-4 w-4 accent-lime-400"
                   />
 
-                  This is my primary sport
+                  {pf.primarySportRadio}
                 </label>
 
                 <div className="mt-6 grid gap-4 sm:grid-cols-2">
                   <div>
                     <label className="mb-2 block text-sm text-slate-300">
-                      Level
-                      <span className="ml-2 text-slate-500">
-                        Optional
+                      {pf.levelLabel}
+                      <span className="ms-2 text-slate-500">
+                        {messages.common.optional}
                       </span>
                     </label>
 
@@ -434,7 +436,7 @@ export default function SportsProfilePage() {
                       }
                       className="w-full rounded-xl border border-white/10 bg-slate-900 px-4 py-3 outline-none focus:border-lime-400"
                     >
-                      <option value="">Select later</option>
+                      <option value="">{pf.selectLater}</option>
 
                       {levelOptions.map((level) => (
                         <option key={level} value={level}>
@@ -446,9 +448,9 @@ export default function SportsProfilePage() {
 
                   <div>
                     <label className="mb-2 block text-sm text-slate-300">
-                      Frequency
-                      <span className="ml-2 text-slate-500">
-                        Optional
+                      {pf.frequencyLabel}
+                      <span className="ms-2 text-slate-500">
+                        {messages.common.optional}
                       </span>
                     </label>
 
@@ -461,7 +463,7 @@ export default function SportsProfilePage() {
                       }
                       className="w-full rounded-xl border border-white/10 bg-slate-900 px-4 py-3 outline-none focus:border-lime-400"
                     >
-                      <option value="">Select later</option>
+                      <option value="">{pf.selectLater}</option>
 
                       {frequencyOptions.map((frequency) => (
                         <option key={frequency} value={frequency}>
@@ -473,9 +475,9 @@ export default function SportsProfilePage() {
 
                   <div className="sm:col-span-2">
                     <label className="mb-2 block text-sm text-slate-300">
-                      Preferred intensity
-                      <span className="ml-2 text-slate-500">
-                        Optional
+                      {pf.intensityLabel}
+                      <span className="ms-2 text-slate-500">
+                        {messages.common.optional}
                       </span>
                     </label>
 
@@ -506,9 +508,9 @@ export default function SportsProfilePage() {
 
                   <div className="sm:col-span-2">
                     <label className="mb-2 block text-sm text-slate-300">
-                      Goals
-                      <span className="ml-2 text-slate-500">
-                        Optional
+                      {pf.goalsLabel}
+                      <span className="ms-2 text-slate-500">
+                        {messages.common.optional}
                       </span>
                     </label>
 
@@ -538,7 +540,7 @@ export default function SportsProfilePage() {
             {message && (
               <p
                 className={`rounded-xl px-4 py-3 text-sm ${
-                  message === "Sports saved successfully."
+                  message === pf.sportsSaved
                     ? "bg-lime-400/10 text-lime-300"
                     : "bg-red-500/10 text-red-300"
                 }`}
@@ -552,7 +554,7 @@ export default function SportsProfilePage() {
                 href="/dashboard"
                 className="rounded-xl border border-white/10 px-6 py-3 text-center text-slate-300 hover:bg-white/5"
               >
-                Skip for now
+                {messages.profile.skipForNow}
               </Link>
 
               <button
@@ -561,7 +563,7 @@ export default function SportsProfilePage() {
                 disabled={isSaving}
                 className="rounded-xl bg-lime-400 px-7 py-3 font-semibold text-slate-950 hover:bg-lime-300 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {isSaving ? "Saving..." : "Save sports"}
+                {isSaving ? messages.common.saving : pf.saveSports}
               </button>
             </div>
           </section>

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Check, ChevronDown, Crown, MapPin, Shield, Trash2, UserRoundX, X } from "lucide-react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { useI18n } from "@/components/providers/i18n-provider";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { InlineError } from "@/components/ui/inline-error";
@@ -26,6 +27,8 @@ export function MembersPanel({
   viewerRole: GroupRole | null;
   onOwnershipTransfer: (newOwnerId: string) => void;
 }) {
+  const { details } = useI18n();
+  const gf = details.groupsFull;
   const [members, setMembers] = useState<GroupMember[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
@@ -77,25 +80,25 @@ export function MembersPanel({
   return (
     <div>
       {error && <InlineError className="mb-4">{error}</InlineError>}
-      {members.length === 0 ? <EmptyState icon={UserRoundX} title="No members to show" description="Active members and pending requests will appear here." /> : <div className="grid gap-3 sm:grid-cols-2">
+      {members.length === 0 ? <EmptyState icon={UserRoundX} title={gf.noMembers} description={gf.noMembersDesc} /> : <div className="grid gap-3 sm:grid-cols-2">
         {members.map((member) => {
           const name = member.profile?.display_name ?? MEMBER_FALLBACK_NAME;
           return <article key={member.id} className="rounded-2xl border border-white/10 bg-white/5 p-4">
             <div className="flex items-start gap-3">
               <Link href={`/players/${member.user_id}`} className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-lime-300/15 font-bold text-lime-300">{initials(name)}</Link>
-              <div className="min-w-0 flex-1"><Link href={`/players/${member.user_id}`} className="font-semibold hover:text-lime-300">{name}</Link><div className="mt-1 flex flex-wrap items-center gap-2 text-xs"><span className="inline-flex items-center gap-1 rounded-full bg-cyan-300/10 px-2 py-1 capitalize text-cyan-200">{member.role === "owner" ? <Crown className="size-3" /> : <Shield className="size-3" />}{member.role}</span>{member.status !== "active" && <span className="rounded-full bg-amber-300/10 px-2 py-1 capitalize text-amber-200">{member.status}</span>}</div>{(member.profile?.city_name || member.profile?.country_name) && <p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground"><MapPin className="size-3" />{[member.profile.city_name, member.profile.country_name].filter(Boolean).join(", ")}</p>}<p className="mt-1 line-clamp-1 text-xs text-muted-foreground">{member.sports.join(" · ") || "Sports not listed"}</p></div>
+              <div className="min-w-0 flex-1"><Link href={`/players/${member.user_id}`} className="font-semibold hover:text-lime-300">{name}</Link><div className="mt-1 flex flex-wrap items-center gap-2 text-xs"><span className="inline-flex items-center gap-1 rounded-full bg-cyan-300/10 px-2 py-1 capitalize text-cyan-200">{member.role === "owner" ? <Crown className="size-3" /> : <Shield className="size-3" />}{member.role}</span>{member.status !== "active" && <span className="rounded-full bg-amber-300/10 px-2 py-1 capitalize text-amber-200">{member.status}</span>}</div>{(member.profile?.city_name || member.profile?.country_name) && <p className="mt-2 flex items-center gap-1 text-xs text-muted-foreground"><MapPin className="size-3" />{[member.profile.city_name, member.profile.country_name].filter(Boolean).join(", ")}</p>}<p className="mt-1 line-clamp-1 text-xs text-muted-foreground">{member.sports.join(" · ") || "—"}</p></div>
             </div>
             {canManage && member.user_id !== userId && member.role !== "owner" && <div className="mt-3 flex flex-wrap gap-2 border-t border-white/8 pt-3">
-              {member.status === "pending" ? <><Button size="xs" onClick={() => void manage(member, "approve")}><Check />Approve</Button><Button size="xs" variant="outline" onClick={() => void manage(member, "reject")}><X />Reject</Button></> : member.status === "active" ? <>
-                <label className="relative"><span className="sr-only">Change role for {name}</span><select value={member.role} onChange={(event) => void manage(member, "role", event.target.value as GroupRole)} className="h-6 appearance-none rounded-full border border-white/10 bg-slate-900 pr-7 pl-2 text-xs"><option value="member">Member</option><option value="moderator">Moderator</option>{viewerRole === "owner" && <option value="admin">Admin</option>}</select><ChevronDown className="pointer-events-none absolute top-1/2 right-2 size-3 -translate-y-1/2" /></label>
+              {member.status === "pending" ? <><Button size="xs" onClick={() => void manage(member, "approve")}><Check />{gf.approve}</Button><Button size="xs" variant="outline" onClick={() => void manage(member, "reject")}><X />{gf.reject}</Button></> : member.status === "active" ? <>
+                <label className="relative"><span className="sr-only">Change role for {name}</span><select value={member.role} onChange={(event) => void manage(member, "role", event.target.value as GroupRole)} className="h-6 appearance-none rounded-full border border-white/10 bg-slate-900 pe-7 ps-2 text-xs"><option value="member">Member</option><option value="moderator">Moderator</option>{viewerRole === "owner" && <option value="admin">Admin</option>}</select><ChevronDown className="pointer-events-none absolute top-1/2 end-2 size-3 -translate-y-1/2" /></label>
                 <Button size="icon-xs" variant="ghost" aria-label={`Remove ${name}`} onClick={() => void manage(member, "remove")}><Trash2 /></Button>
-                {viewerRole === "owner" && <Button size="xs" variant="ghost" onClick={() => void transfer(member)}><Crown />Transfer ownership</Button>}
+                {viewerRole === "owner" && <Button size="xs" variant="ghost" onClick={() => void transfer(member)}><Crown />{gf.transferOwner}</Button>}
               </> : null}
             </div>}
           </article>;
         })}
       </div>}
-      {hasMore && <div className="mt-5 text-center"><Button variant="outline" onClick={() => void load(page + 1)}>Load more members</Button></div>}
+      {hasMore && <div className="mt-5 text-center"><Button variant="outline" onClick={() => void load(page + 1)}>{gf.loadMoreMembers}</Button></div>}
     </div>
   );
 }

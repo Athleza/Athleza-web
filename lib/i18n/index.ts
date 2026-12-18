@@ -33,6 +33,7 @@ const DICTIONARIES: Record<Locale, Messages> = {
 };
 
 export type { Messages };
+export { getDetailsMessages, type DetailsMessages } from "./details";
 
 export function getMessages(locale: Locale): Messages {
   return DICTIONARIES[locale] ?? enMessages;

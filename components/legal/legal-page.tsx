@@ -5,9 +5,14 @@ import type { ReactNode } from "react";
 
 import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 import { useI18n } from "@/components/providers/i18n-provider";
-import { APP_NAME } from "@/lib/site-config";
+import {
+  APP_NAME,
+  HOSTING_PROVIDER_ADDRESS,
+  HOSTING_PROVIDER_CONTACT,
+  HOSTING_PROVIDER_NAME,
+} from "@/lib/site-config";
 
-type LegalTitleKey = "terms" | "privacy" | "safety" | "mentions" | "contact";
+export type LegalTitleKey = "terms" | "privacy" | "safety" | "mentions" | "contact";
 
 export function LegalPage({
   title,
@@ -67,5 +72,85 @@ export function LegalPage({
         <Link href="/contact">{t.contact}</Link>
       </nav>
     </main>
+  );
+}
+
+export function LocalizedLegalDocument({
+  pageKey,
+  legalOwnerName = "",
+  supportContact = "",
+  privacyContact = "",
+}: {
+  pageKey: LegalTitleKey;
+  legalOwnerName?: string;
+  supportContact?: string;
+  privacyContact?: string;
+}) {
+  const { details, format } = useI18n();
+  const b = details.legalBody;
+  const vars = {
+    appName: APP_NAME,
+    legalOwnerName,
+    supportContact,
+    privacyContact,
+    hostingProviderName: HOSTING_PROVIDER_NAME,
+    hostingProviderAddress: HOSTING_PROVIDER_ADDRESS,
+    hostingProviderContact: HOSTING_PROVIDER_CONTACT,
+  };
+
+  const sections: Array<{ title: string; paragraphs: string[] }> =
+    pageKey === "terms"
+      ? [
+          { title: b.termsS1Title, paragraphs: [format(b.termsS1Body, vars)] },
+          { title: b.termsS2Title, paragraphs: [format(b.termsS2Body, vars)] },
+          { title: b.termsS3Title, paragraphs: [format(b.termsS3Body, vars)] },
+          { title: b.termsS4Title, paragraphs: [format(b.termsS4Body, vars)] },
+          { title: b.termsS5Title, paragraphs: [format(b.termsS5Body, vars)] },
+        ]
+      : pageKey === "privacy"
+        ? [
+            { title: b.privacyS1Title, paragraphs: [format(b.privacyS1Body, vars)] },
+            { title: b.privacyS2Title, paragraphs: [format(b.privacyS2Body, vars)] },
+            { title: b.privacyS3Title, paragraphs: [format(b.privacyS3Body, vars)] },
+            { title: b.privacyS4Title, paragraphs: [format(b.privacyS4Body, vars)] },
+            { title: b.privacyS5Title, paragraphs: [format(b.privacyS5Body, vars)] },
+            { title: b.privacyS6Title, paragraphs: [format(b.privacyS6Body, vars)] },
+          ]
+        : pageKey === "safety"
+          ? [
+              { title: b.safetyS1Title, paragraphs: [format(b.safetyS1Body, vars)] },
+              { title: b.safetyS2Title, paragraphs: [format(b.safetyS2Body, vars)] },
+              { title: b.safetyS3Title, paragraphs: [format(b.safetyS3Body, vars)] },
+              { title: b.safetyS4Title, paragraphs: [format(b.safetyS4Body, vars)] },
+            ]
+          : pageKey === "mentions"
+            ? [
+                {
+                  title: b.mentionsS1Title,
+                  paragraphs: [format(b.mentionsS1Body1, vars), format(b.mentionsS1Body2, vars)],
+                },
+                { title: b.mentionsS2Title, paragraphs: [format(b.mentionsS2Body, vars)] },
+                {
+                  title: b.mentionsS3Title,
+                  paragraphs: [format(b.mentionsS3Body1, vars), format(b.mentionsS3Body2, vars)],
+                },
+              ]
+            : [
+                { title: b.contactS1Title, paragraphs: [format(b.contactS1Body, vars)] },
+                { title: b.contactS2Title, paragraphs: [format(b.contactS2Body, vars)] },
+                { title: b.contactS3Title, paragraphs: [format(b.contactS3Body, vars)] },
+              ];
+
+  return (
+    <LegalPage pageKey={pageKey} title="" description="">
+      {sections.map((section) => (
+        <section key={section.title}>
+          <h2>{section.title}</h2>
+          {section.paragraphs.map((paragraph) => (
+            <p key={paragraph}>{paragraph}</p>
+          ))}
+        </section>
+      ))}
+    </LegalPage>
   );
 }

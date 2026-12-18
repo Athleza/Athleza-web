@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Camera, ImagePlus, LockKeyhole, ShieldCheck, UsersRound, X } from "lucide-react";
 
 import { sports } from "@/data/sports";
+import { useI18n } from "@/components/providers/i18n-provider";
 import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { InlineError } from "@/components/ui/inline-error";
@@ -54,6 +55,8 @@ function ImagePicker({
 export function CreateGroupForm() {
   const router = useRouter();
   const { supabase, user, isAuthLoading } = useAuth();
+  const { messages, details } = useI18n();
+  const gf = details.groupsFull;
   const [form, setForm] = useState<CreateGroupInput>({ name: "", description: "", sport: "", city: "", country: "", privacy: "public", avatarUrl: null, coverImageUrl: null });
   const [avatar, setAvatar] = useState<ImageSelection | null>(null);
   const [cover, setCover] = useState<ImageSelection | null>(null);
@@ -167,22 +170,22 @@ export function CreateGroupForm() {
   return (
     <main className="min-h-svh bg-transparent">
       <section className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14">
-        <Button nativeButton={false} render={<Link href="/groups" />} variant="ghost"><ArrowLeft />Back to groups</Button>
+        <Button nativeButton={false} render={<Link href="/groups" />} variant="ghost"><ArrowLeft className="rtl:rotate-180" />{gf.backToGroups}</Button>
         <header className="mt-7 max-w-3xl">
-          <p className="text-sm font-semibold uppercase tracking-[0.24em] text-lime-300">Start a community</p>
-          <h1 className="mt-3 text-3xl font-bold sm:text-5xl">Build the group you want to join.</h1>
-          <p className="mt-3 text-muted-foreground">Set the tone, invite athletes, and turn a shared sport into a reliable community.</p>
+          <p className="text-sm font-semibold uppercase tracking-[0.24em] text-lime-300">{gf.createEyebrow}</p>
+          <h1 className="mt-3 text-3xl font-bold sm:text-5xl">{gf.createTitle}</h1>
+          <p className="mt-3 text-muted-foreground">{gf.createSubtitle}</p>
         </header>
         <form onSubmit={submit} className="mt-9 grid gap-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
           <div className="space-y-6 rounded-3xl border border-white/10 bg-surface/80 p-5 shadow-surface backdrop-blur-xl sm:p-7">
             {error && <InlineError>{error}</InlineError>}
-            <label className="block"><span className="mb-2 flex justify-between text-sm font-medium"><span>Group name</span><span className="text-xs text-muted-foreground">{form.name.length}/{GROUP_NAME_MAX}</span></span><Input required minLength={3} maxLength={GROUP_NAME_MAX} value={form.name} onChange={(event) => set("name", event.target.value)} placeholder="Toulouse Saturday Runners" /></label>
-            <label className="block"><span className="mb-2 flex justify-between text-sm font-medium"><span>Description</span><span className="text-xs text-muted-foreground">{form.description.length}/{GROUP_DESCRIPTION_MAX}</span></span><Textarea required minLength={20} maxLength={GROUP_DESCRIPTION_MAX} rows={7} value={form.description} onChange={(event) => set("description", event.target.value)} placeholder="Tell athletes who this group is for, how you train, and what members can expect…" /></label>
+            <label className="block"><span className="mb-2 flex justify-between text-sm font-medium"><span>{gf.groupName}</span><span className="text-xs text-muted-foreground">{form.name.length}/{GROUP_NAME_MAX}</span></span><Input required minLength={3} maxLength={GROUP_NAME_MAX} value={form.name} onChange={(event) => set("name", event.target.value)} placeholder="Toulouse Saturday Runners" /></label>
+            <label className="block"><span className="mb-2 flex justify-between text-sm font-medium"><span>{gf.description}</span><span className="text-xs text-muted-foreground">{form.description.length}/{GROUP_DESCRIPTION_MAX}</span></span><Textarea required minLength={20} maxLength={GROUP_DESCRIPTION_MAX} rows={7} value={form.description} onChange={(event) => set("description", event.target.value)} placeholder="..." /></label>
             <div className="grid gap-5 sm:grid-cols-2">
-              <label><span className="mb-2 block text-sm font-medium">Primary sport</span><select required value={form.sport} onChange={(event) => set("sport", event.target.value)} className="h-9 w-full rounded-lg border border-input bg-transparent px-3 text-sm"><option value="">Choose a sport</option>{sports.map((item) => <option key={item.id}>{item.name}</option>)}</select></label>
-              <label><span className="mb-2 block text-sm font-medium">Privacy</span><select value={form.privacy} onChange={(event) => set("privacy", event.target.value as "public" | "private")} className="h-9 w-full rounded-lg border border-input bg-transparent px-3 text-sm"><option value="public">Public — anyone can join</option><option value="private">Private — approve requests</option></select></label>
+              <label><span className="mb-2 block text-sm font-medium">{gf.primarySport}</span><select required value={form.sport} onChange={(event) => set("sport", event.target.value)} className="h-9 w-full rounded-lg border border-input bg-transparent px-3 text-sm"><option value="">{gf.chooseSport}</option>{sports.map((item) => <option key={item.id}>{item.name}</option>)}</select></label>
+              <label><span className="mb-2 block text-sm font-medium">{gf.privacyField}</span><select value={form.privacy} onChange={(event) => set("privacy", event.target.value as "public" | "private")} className="h-9 w-full rounded-lg border border-input bg-transparent px-3 text-sm"><option value="public">{gf.publicDesc}</option><option value="private">{gf.privateDesc}</option></select></label>
               <label>
-                <span className="mb-2 block text-sm font-medium">Country</span>
+                <span className="mb-2 block text-sm font-medium">{messages.groups.countryPlaceholder}</span>
                 <Input
                   required
                   minLength={2}
@@ -200,27 +203,27 @@ export function CreateGroupForm() {
                 />
                 {countryError && <span id="create-country-error" className="mt-2 block text-xs text-destructive">{countryError}</span>}
               </label>
-              <label><span className="mb-2 block text-sm font-medium">City <span className="text-muted-foreground">(optional)</span></span><Input maxLength={100} autoComplete="address-level2" value={form.city} onChange={(event) => set("city", event.target.value)} placeholder="Toulouse" /></label>
+              <label><span className="mb-2 block text-sm font-medium">{gf.cityOptional}</span><Input maxLength={100} autoComplete="address-level2" value={form.city} onChange={(event) => set("city", event.target.value)} placeholder="Toulouse" /></label>
             </div>
             <div className="grid gap-6 border-t border-white/10 pt-6 sm:grid-cols-[9rem_1fr]">
-              <ImagePicker label="Group avatar" value={avatar} onChange={(value, imageError) => setImage("avatar", value, imageError)} aspect="avatar" />
-              <ImagePicker label="Cover image" value={cover} onChange={(value, imageError) => setImage("cover", value, imageError)} aspect="cover" />
+              <ImagePicker label="Avatar" value={avatar} onChange={(value, imageError) => setImage("avatar", value, imageError)} aspect="avatar" />
+              <ImagePicker label="Cover" value={cover} onChange={(value, imageError) => setImage("cover", value, imageError)} aspect="cover" />
             </div>
             <div className="flex flex-col-reverse gap-3 border-t border-white/10 pt-6 sm:flex-row sm:justify-end">
-              <Button nativeButton={false} render={<Link href="/groups" />} variant="ghost">Cancel</Button>
-              <Button type="submit" size="lg" disabled={isSubmitting}><Camera />{isSubmitting ? "Creating your group…" : "Create group"}</Button>
+              <Button nativeButton={false} render={<Link href="/groups" />} variant="ghost">{messages.common.cancel}</Button>
+              <Button type="submit" size="lg" disabled={isSubmitting}><Camera />{isSubmitting ? gf.creatingGroup : messages.groups.createGroup}</Button>
             </div>
           </div>
           <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
             <div className="rounded-3xl border border-lime-300/15 bg-lime-300/5 p-5">
               <ShieldCheck className="size-6 text-lime-300" />
-              <h2 className="mt-3 font-semibold">You stay in control</h2>
-              <p className="mt-2 text-sm leading-6 text-muted-foreground">You become the owner automatically and can appoint admins or moderators later.</p>
+              <h2 className="mt-3 font-semibold">{gf.controlTitle}</h2>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">{gf.controlDesc}</p>
             </div>
             <div className="rounded-3xl border border-white/10 bg-white/5 p-5">
               {form.privacy === "private" ? <LockKeyhole className="size-6 text-cyan-300" /> : <UsersRound className="size-6 text-cyan-300" />}
-              <h2 className="mt-3 font-semibold">{form.privacy === "private" ? "Approval required" : "Open community"}</h2>
-              <p className="mt-2 text-sm leading-6 text-muted-foreground">{form.privacy === "private" ? "Only active members can see the private group and its content." : "Authenticated athletes can discover the group and join immediately."}</p>
+              <h2 className="mt-3 font-semibold">{form.privacy === "private" ? gf.approvalReqTitle : gf.openCommunityTitle}</h2>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">{form.privacy === "private" ? gf.approvalReqDesc : gf.openCommunityDesc}</p>
             </div>
           </aside>
         </form>

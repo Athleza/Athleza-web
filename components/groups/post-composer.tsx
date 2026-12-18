@@ -5,6 +5,7 @@ import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { ImagePlus, Send, X } from "lucide-react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { useI18n } from "@/components/providers/i18n-provider";
 import { Button } from "@/components/ui/button";
 import { InlineError } from "@/components/ui/inline-error";
 import { Textarea } from "@/components/ui/textarea";
@@ -26,6 +27,8 @@ export function PostComposer({
   onCreated: (post: GroupPost) => void;
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
+  const { details } = useI18n();
+  const gf = details.groupsFull;
   const [content, setContent] = useState("");
   const [image, setImage] = useState<{ file: File; preview: string } | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -96,17 +99,17 @@ export function PostComposer({
 
   return (
     <form onSubmit={submit} className="rounded-3xl border border-white/10 bg-surface/85 p-4 shadow-surface transition focus-within:border-lime-300/30 sm:p-5">
-      <label htmlFor="group-post-content" className="sr-only">Write a post</label>
-      <Textarea id="group-post-content" value={content} onChange={(event) => setContent(event.target.value)} maxLength={GROUP_POST_MAX} rows={2} placeholder="Share a session, question, result, or useful tip…" className="min-h-20 resize-none border-0 bg-transparent px-1 text-base shadow-none focus-visible:ring-0" />
-      {image && <div className="relative mt-3 h-56 overflow-hidden rounded-2xl bg-slate-900"><Image src={image.preview} alt="Post image preview" fill unoptimized className="object-cover" /><Button type="button" size="icon-sm" variant="secondary" aria-label="Remove attached image" onClick={removeImage} className="absolute top-2 right-2"><X /></Button></div>}
+      <label htmlFor="group-post-content" className="sr-only">{gf.writePost}</label>
+      <Textarea id="group-post-content" value={content} onChange={(event) => setContent(event.target.value)} maxLength={GROUP_POST_MAX} rows={2} placeholder={gf.postPlaceholder} className="min-h-20 resize-none border-0 bg-transparent px-1 text-base shadow-none focus-visible:ring-0" />
+      {image && <div className="relative mt-3 h-56 overflow-hidden rounded-2xl bg-slate-900"><Image src={image.preview} alt="Post image preview" fill unoptimized className="object-cover" /><Button type="button" size="icon-sm" variant="secondary" aria-label="Remove attached image" onClick={removeImage} className="absolute top-2 end-2"><X /></Button></div>}
       {error && <InlineError className="mt-3">{error}</InlineError>}
       <div className="mt-3 flex items-center justify-between border-t border-white/8 pt-3">
         <div className="flex items-center gap-2">
-          <Button type="button" variant="ghost" size="sm" onClick={() => fileRef.current?.click()}><ImagePlus />Photo</Button>
+          <Button type="button" variant="ghost" size="sm" onClick={() => fileRef.current?.click()}><ImagePlus />{gf.photo}</Button>
           <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={chooseImage} className="sr-only" />
           <span className="text-xs text-muted-foreground">{content.length}/{GROUP_POST_MAX}</span>
         </div>
-        <Button type="submit" disabled={isSubmitting || !content.trim()}><Send />{isSubmitting ? "Posting…" : "Post"}</Button>
+        <Button type="submit" disabled={isSubmitting || !content.trim()}><Send />{isSubmitting ? gf.posting : gf.postBtn}</Button>
       </div>
     </form>
   );

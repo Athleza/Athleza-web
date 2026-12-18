@@ -1,5 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
+
+import { useI18n } from "@/components/providers/i18n-provider";
 import { safeStorageImageUrl } from "@/lib/supabase/storage-url";
 
 export type PlayerCardData = {
@@ -115,6 +117,8 @@ function getSportIcon(sportName: string) {
 }
 
 export default function PlayerCard({ player }: PlayerCardProps) {
+  const { details, format } = useI18n();
+  const tp = details.players;
   const primarySport =
     player.sports.find((sport) => sport.isPrimary) ?? player.sports[0];
 
@@ -153,19 +157,19 @@ export default function PlayerCard({ player }: PlayerCardProps) {
 
         {/* Match badge */}
         {typeof player.matchPercentage === "number" && (
-          <div className="absolute left-4 top-4 rounded-full border border-white/10 bg-slate-950/90 px-4 py-2 backdrop-blur">
-            <p className="text-xs text-slate-400">Great match</p>
+          <div className="absolute start-4 top-4 rounded-full border border-white/10 bg-slate-950/90 px-4 py-2 backdrop-blur">
+            <p className="text-xs text-slate-400">{tp.greatMatch}</p>
 
             <p className="mt-0.5 text-sm font-semibold text-lime-400">
-              ✦ {player.matchPercentage}% compatible
+              {format(tp.compatible, { pct: player.matchPercentage })}
             </p>
           </div>
         )}
 
         {/* Availability */}
         {player.availabilityLabel && (
-          <div className="absolute bottom-4 left-4 rounded-full border border-lime-400/20 bg-slate-950/90 px-3 py-2 text-xs font-medium text-lime-300 backdrop-blur">
-            <span className="mr-2 inline-block h-2 w-2 rounded-full bg-lime-400" />
+          <div className="absolute bottom-4 start-4 rounded-full border border-lime-400/20 bg-slate-950/90 px-3 py-2 text-xs font-medium text-lime-300 backdrop-blur">
+            <span className="me-2 inline-block h-2 w-2 rounded-full bg-lime-400" />
             {player.availabilityLabel}
           </div>
         )}
@@ -182,7 +186,7 @@ export default function PlayerCard({ player }: PlayerCardProps) {
 
             {player.verified && (
               <span
-                title="Verified profile"
+                title={tp.verifiedProfile}
                 className="flex h-5 w-5 items-center justify-center rounded-full bg-lime-400 text-xs font-bold text-slate-950"
               >
                 ✓
@@ -199,7 +203,7 @@ export default function PlayerCard({ player }: PlayerCardProps) {
               )}
 
               {typeof player.distanceKm === "number" && (
-                <span>{player.distanceKm} km away</span>
+                <span>{format(tp.kmAway, { km: player.distanceKm })}</span>
               )}
             </div>
           )}
@@ -215,7 +219,7 @@ export default function PlayerCard({ player }: PlayerCardProps) {
         {/* Sports */}
         <div className="mt-6">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
-            Sports
+            {tp.sports}
           </p>
 
           <div className="mt-3 flex flex-wrap gap-2">
@@ -228,7 +232,7 @@ export default function PlayerCard({ player }: PlayerCardProps) {
                     : "border-white/10 bg-slate-950 text-slate-300"
                 }`}
               >
-                <span className="mr-2">
+                <span className="me-2">
                   {getSportIcon(sport.name)}
                 </span>
 
@@ -245,7 +249,7 @@ export default function PlayerCard({ player }: PlayerCardProps) {
 
           {primarySport?.level && (
             <p className="mt-3 text-sm text-slate-400">
-              {primarySport.name} level:{" "}
+              {format(tp.levelPrefix, { sport: primarySport.name })}{" "}
               <span className="font-medium text-slate-200">
                 {primarySport.level}
               </span>
@@ -257,7 +261,7 @@ export default function PlayerCard({ player }: PlayerCardProps) {
         {player.matchReasons && player.matchReasons.length > 0 && (
           <div className="mt-6 rounded-2xl border border-white/10 bg-slate-950/70 p-4">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
-              Why this match?
+              {tp.whyMatch}
             </p>
 
             <div className="mt-3 space-y-2">
@@ -278,7 +282,7 @@ export default function PlayerCard({ player }: PlayerCardProps) {
         {player.languages.length > 0 && (
           <div className="mt-6">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
-              Languages
+              {tp.languages}
             </p>
 
             <div className="mt-3 flex flex-wrap gap-2">
@@ -298,7 +302,7 @@ export default function PlayerCard({ player }: PlayerCardProps) {
         {player.lookingFor.length > 0 && (
           <div className="mt-6">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
-              Open to
+              {tp.openTo}
             </p>
 
             <div className="mt-3 flex flex-wrap gap-2">
@@ -319,8 +323,8 @@ export default function PlayerCard({ player }: PlayerCardProps) {
           href={`/players/${player.id}`}
           className="mt-7 flex w-full items-center justify-center gap-2 rounded-2xl bg-lime-400 px-5 py-3.5 font-semibold text-slate-950 transition hover:bg-lime-300"
         >
-          View profile
-          <span aria-hidden="true">→</span>
+          {tp.viewProfile}
+          <span aria-hidden="true" className="rtl:rotate-180">→</span>
         </Link>
       </div>
     </article>
