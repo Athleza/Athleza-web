@@ -37,7 +37,7 @@ export function buildSessionIcsContent(
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
     "BEGIN:VEVENT",
-    `UID:${session.id}@spornest.com`,
+    `UID:${session.id}@athleza.com`,
     `DTSTAMP:${toIcsUtc(new Date())}`,
     `DTSTART:${toIcsUtc(safeStart)}`,
     `DTEND:${toIcsUtc(end)}`,

@@ -100,7 +100,7 @@ export default function ExplorePage() {
   }, [ex.memberCount, ex.signUpToJoin, filtered, format]);
 
   const origin =
-    typeof window !== "undefined" ? window.location.origin : "https://spornest.com";
+    typeof window !== "undefined" ? window.location.origin : "https://athleza.com";
 
   return (
     <main className="min-h-screen bg-slate-950 text-white">

@@ -1,5 +1,5 @@
 export const APP_NAME =
-  process.env.NEXT_PUBLIC_APP_NAME?.trim() || "Spornest";
+  process.env.NEXT_PUBLIC_APP_NAME?.trim() || "Athleza";
 
 export const MEMBER_FALLBACK_NAME = `${APP_NAME} member`;
 

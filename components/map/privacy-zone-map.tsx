@@ -215,7 +215,7 @@ export function PrivacyZoneMap({
         .bindTooltip(m.yourZone, {
           direction: "top",
           offset: [0, -8],
-          className: "spornest-map-tooltip",
+          className: "athleza-map-tooltip",
         })
         .addTo(group);
     }
@@ -251,7 +251,7 @@ export function PrivacyZoneMap({
         {
           direction: "top",
           offset: [0, -8],
-          className: "spornest-map-tooltip",
+          className: "athleza-map-tooltip",
         },
       );
 

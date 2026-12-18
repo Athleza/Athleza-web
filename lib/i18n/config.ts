@@ -3,8 +3,8 @@ export const SUPPORTED_LOCALES = ["en", "fr", "es", "pt", "ar", "hi", "zh", "fa"
 export type Locale = (typeof SUPPORTED_LOCALES)[number];
 
 export const DEFAULT_LOCALE: Locale = "en";
-export const LOCALE_COOKIE_NAME = "spornest_locale";
-export const LOCALE_STORAGE_KEY = "spornest_locale";
+export const LOCALE_COOKIE_NAME = "athleza_locale";
+export const LOCALE_STORAGE_KEY = "athleza_locale";
 
 export type LocaleInfo = {
   code: Locale;

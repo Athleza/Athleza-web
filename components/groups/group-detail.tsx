@@ -258,7 +258,7 @@ export function GroupDetail() {
   const imageWarning = searchParams.get("imageWarning");
   const canModerate = viewerRole === "owner" || viewerRole === "admin" || viewerRole === "moderator";
   const sharePath = group.privacy === "public" ? `/explore` : `/groups/${group.id}`;
-  const shareOrigin = typeof window !== "undefined" ? window.location.origin : "https://spornest.com";
+  const shareOrigin = typeof window !== "undefined" ? window.location.origin : "https://athleza.com";
   const shareUrl = `${shareOrigin}${sharePath}`;
   const shareText = format(engagement.explore.inviteGroupText, {
     name: group.name,

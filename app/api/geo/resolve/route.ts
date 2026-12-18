@@ -50,7 +50,7 @@ export async function GET(request: Request) {
 
       const res = await fetch(url.toString(), {
         headers: {
-          "User-Agent": "Spornest/1.0 (https://spornest.com)",
+          "User-Agent": "Athleza/1.0 (https://athleza.com)",
           "Accept-Language": "en",
         },
         signal: AbortSignal.timeout(3500),
@@ -111,7 +111,7 @@ export async function GET(request: Request) {
 
     const response = await fetch(url.toString(), {
       headers: {
-        "User-Agent": "Spornest/1.0 (https://spornest.com)",
+        "User-Agent": "Athleza/1.0 (https://athleza.com)",
         "Accept-Language": "en",
       },
       signal: AbortSignal.timeout(3500),

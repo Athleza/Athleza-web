@@ -229,7 +229,7 @@ export function SessionsPanel({
   }
 
   const origin =
-    typeof window !== "undefined" ? window.location.origin : "https://spornest.com";
+    typeof window !== "undefined" ? window.location.origin : "https://athleza.com";
 
   return (
     <div className={cn("space-y-4", compact ? "" : "mx-auto max-w-4xl")}>

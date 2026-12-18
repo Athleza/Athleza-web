@@ -73,6 +73,6 @@ describe("i18n configuration and dictionaries", () => {
   });
 
   it("formats template placeholders", () => {
-    expect(formatMessage("Welcome to {appName}", { appName: "Spornest" })).toBe("Welcome to Spornest");
+    expect(formatMessage("Welcome to {appName}", { appName: "Athleza" })).toBe("Welcome to Athleza");
   });
 });

@@ -5,7 +5,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { AppNotification } from "@/lib/sessions/types";
 
-const BROWSER_ALERTS_KEY = "spornest-browser-alerts";
+const BROWSER_ALERTS_KEY = "athleza-browser-alerts";
 
 export type BrowserAlertPermission = "unsupported" | NotificationPermission;
 

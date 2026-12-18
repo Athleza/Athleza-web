@@ -158,7 +158,7 @@
   color: #bef264 !important;
 }
 
-.spornest-map-tooltip {
+.athleza-map-tooltip {
   background: rgba(2, 6, 23, 0.94) !important;
   color: #f8fafc !important;
   border: 1px solid rgba(163, 230, 53, 0.4) !important;
@@ -168,6 +168,6 @@
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45) !important;
 }
 
-.spornest-map-tooltip::before {
+.athleza-map-tooltip::before {
   border-top-color: rgba(163, 230, 53, 0.4) !important;
 }

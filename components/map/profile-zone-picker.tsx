@@ -176,7 +176,7 @@ export function ProfileZonePicker({
       .bindTooltip(m.yourZone, {
         direction: "top",
         offset: [0, -8],
-        className: "spornest-map-tooltip",
+        className: "athleza-map-tooltip",
       })
       .addTo(group);
   }, [latitude, longitude, m.yourZone, mapReady, searchRadiusKm]);

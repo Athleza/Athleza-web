@@ -10,7 +10,7 @@ describe("public launch routes", () => {
   const originalEnv = { ...process.env };
 
   beforeEach(() => {
-    process.env.LEGAL_OWNER_NAME = "Spornest Test Owner";
+    process.env.LEGAL_OWNER_NAME = "Athleza Test Owner";
     process.env.SUPPORT_CONTACT = "support@example.invalid";
     process.env.PRIVACY_CONTACT = "privacy@example.invalid";
   });
