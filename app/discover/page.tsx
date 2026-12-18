@@ -6,11 +6,14 @@ import { sports as allSports } from "@/data/sports";
 import PlayerCard, {
   type PlayerCardData,
 } from "@/components/PlayerCard";
+import { useI18n } from "@/components/providers/i18n-provider";
 import { useAuth } from "@/hooks/use-auth";
 
 export default function DiscoverPage() {
   const router = useRouter();
   const { user, isAuthLoading } = useAuth();
+  const { messages } = useI18n();
+  const t = messages.discover;
   const [players, setPlayers] = useState<PlayerCardData[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
@@ -168,16 +171,15 @@ export default function DiscoverPage() {
       <section className="mx-auto max-w-7xl px-6 py-14">
         <div>
           <p className="text-sm font-semibold uppercase tracking-[0.25em] text-lime-400">
-            Discover
+            {t.eyebrow}
           </p>
 
           <h1 className="mt-4 text-4xl font-bold">
-            Find people who fit your sports life
+            {t.title}
           </h1>
 
           <p className="mt-4 max-w-2xl text-slate-400">
-            Explore athletes based on shared sports, location, age,
-            availability, language and connection preferences.
+            {t.subtitle}
           </p>
         </div>
 
@@ -185,10 +187,10 @@ export default function DiscoverPage() {
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-5">
             <input
               type="search"
-              aria-label="Search athletes"
+              aria-label={t.searchPlaceholder}
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search people..."
+              placeholder={t.searchPlaceholder}
               className="rounded-xl border border-white/10 bg-slate-900 px-4 py-3 outline-none placeholder:text-slate-600 focus:border-lime-400 lg:col-span-2"
             />
 
@@ -197,7 +199,7 @@ export default function DiscoverPage() {
               onChange={(event) => setSportFilter(event.target.value)}
               className="rounded-xl border border-white/10 bg-slate-900 px-4 py-3 outline-none focus:border-lime-400"
             >
-              <option value="all">All sports</option>
+              <option value="all">{t.allSports}</option>
 
               {allSports
                 .slice()
@@ -212,23 +214,23 @@ export default function DiscoverPage() {
             </select>
 
             <input
-              aria-label="City filter"
+              aria-label={t.cityPlaceholder}
               value={cityFilter}
               onChange={(event) => setCityFilter(event.target.value)}
-              placeholder="Any city"
+              placeholder={t.cityPlaceholder}
               className="rounded-xl border border-white/10 bg-slate-900 px-4 py-3 outline-none placeholder:text-slate-600 focus:border-lime-400"
             />
 
             <input
-              aria-label="Country filter"
+              aria-label={t.countryPlaceholder}
               value={countryFilter}
               onChange={(event) => setCountryFilter(event.target.value)}
-              placeholder="Any country"
+              placeholder={t.countryPlaceholder}
               className="rounded-xl border border-white/10 bg-slate-900 px-4 py-3 outline-none placeholder:text-slate-600 focus:border-lime-400"
             />
 
             <select value={ageFilter} onChange={(event) => setAgeFilter(event.target.value)} aria-label="Age filter" className="rounded-xl border border-white/10 bg-slate-900 px-4 py-3 outline-none focus:border-lime-400">
-              <option value="all">Any age</option>
+              <option value="all">{messages.common.all}</option>
               <option value="18-24">18–24</option>
               <option value="25-30">25–30</option>
               <option value="31-40">31–40</option>
@@ -240,39 +242,38 @@ export default function DiscoverPage() {
         <div className="mt-12 flex items-end justify-between gap-4">
           <div>
             <p className="text-sm font-semibold uppercase tracking-wider text-lime-400">
-              Best matches
+              {t.eyebrow}
             </p>
 
             <h2 className="mt-2 text-2xl font-semibold">
-              Recommended for you
+              {t.title}
             </h2>
           </div>
 
           {!isLoading && !error ? (
             <p className="text-sm text-slate-500">
-              {filteredPlayers.length}{" "}
-              {filteredPlayers.length === 1 ? "person" : "people"} found
+              {filteredPlayers.length}
             </p>
           ) : null}
         </div>
 
           {isLoading ? (
             <p role="status" className="mt-8 rounded-3xl border border-white/10 p-10 text-center text-slate-400">
-              Loading athletes…
+              {messages.common.loading}
             </p>
           ) : error ? (
             <div className="mt-8 rounded-3xl border border-red-400/20 bg-red-400/5 p-10 text-center">
               <p role="alert" className="text-red-200">{error}</p>
-              <button type="button" onClick={() => void loadPlayers()} className="mt-4 rounded-xl bg-lime-400 px-5 py-2.5 font-semibold text-slate-950">Retry</button>
+              <button type="button" onClick={() => void loadPlayers()} className="mt-4 rounded-xl bg-lime-400 px-5 py-2.5 font-semibold text-slate-950">{messages.common.retry}</button>
             </div>
           ) : filteredPlayers.length === 0 ? (
             <div className="mt-8 rounded-3xl border border-dashed border-white/15 p-10 text-center">
               <h3 className="text-lg font-semibold">
-                No athletes match these filters
+                {t.emptyTitle}
               </h3>
 
               <p className="mt-2 text-sm text-slate-500">
-                Try changing or clearing one of the filters.
+                {t.emptyDesc}
               </p>
             </div>
          ) : (

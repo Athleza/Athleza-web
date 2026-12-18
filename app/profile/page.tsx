@@ -10,6 +10,7 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 
+import { useI18n } from "@/components/providers/i18n-provider";
 import { useAuth } from "@/hooks/use-auth";
 import { APP_NAME } from "@/lib/site-config";
 import { AvatarEditorModal } from "@/components/profile/avatar-editor-modal";
@@ -64,6 +65,8 @@ function avatarObjectPath(value: string | null) {
 export default function ProfilePage() {
   const router = useRouter();
   const { supabase, user, isAuthLoading } = useAuth();
+  const { messages } = useI18n();
+  const t = messages.profile;
 
   const [userId, setUserId] = useState("");
   const [displayName, setDisplayName] = useState("");
@@ -408,16 +411,15 @@ export default function ProfilePage() {
       <section className="mx-auto max-w-4xl px-6 py-14">
         <div className="mb-10">
           <p className="text-sm font-semibold uppercase tracking-[0.25em] text-lime-400">
-            Your profile
+            {t.eyebrow}
           </p>
 
           <h1 className="mt-4 text-4xl font-bold">
-            Tell us how you want to connect
+            {t.title}
           </h1>
 
           <p className="mt-4 max-w-2xl text-slate-400">
-            Only a few details are required. Everything else can be completed
-            later.
+            {t.subtitle}
           </p>
         </div>
 
@@ -426,14 +428,14 @@ export default function ProfilePage() {
             href="/profile/sports"
             className="rounded-2xl border border-white/10 bg-slate-900 p-5 transition hover:border-lime-400/50"
           >
-            <p className="text-sm text-slate-400">Sports profile</p>
+            <p className="text-sm text-slate-400">{t.sportsCardLabel}</p>
 
             <h2 className="mt-2 text-xl font-semibold">
-              Manage your sports
+              {t.sportsCardTitle}
             </h2>
 
             <p className="mt-2 text-sm text-slate-500">
-              Add sports, levels, goals and frequency.
+              {t.sportsCardDesc}
             </p>
           </Link>
 
@@ -442,15 +444,15 @@ export default function ProfilePage() {
             className="rounded-2xl border border-white/10 bg-slate-900 p-5 transition hover:border-lime-400/50"
           >
             <p className="text-sm text-slate-400">
-              Availability
+              {t.availabilityCardLabel}
             </p>
 
             <h2 className="mt-2 text-xl font-semibold">
-              Set your availability
+              {t.availabilityCardTitle}
             </h2>
 
             <p className="mt-2 text-sm text-slate-500">
-              Choose the days and times that usually work for you.
+              {t.availabilityCardDesc}
             </p>
           </Link>
         </div>
@@ -460,7 +462,7 @@ export default function ProfilePage() {
           className="space-y-8 rounded-3xl border border-white/10 bg-white/5 p-6 sm:p-8"
         >
           <section className="border-t border-white/10 pt-8">
-            <h2 className="text-xl font-semibold">Profile photo</h2>
+            <h2 className="text-xl font-semibold">{t.photoSectionTitle}</h2>
 
             <div className="mt-5 flex flex-col gap-5 sm:flex-row sm:items-center">
               <div className="flex h-28 w-28 shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/10 bg-slate-900">
@@ -491,7 +493,7 @@ export default function ProfilePage() {
                         : "cursor-pointer"
                     }`}
                   >
-                    {isUploadingAvatar ? "Uploading..." : "Choose profile photo"}
+                    {isUploadingAvatar ? t.uploadingPhoto : t.choosePhoto}
                   </label>
 
                   {avatarUrl ? (
@@ -501,7 +503,7 @@ export default function ProfilePage() {
                       disabled={isUploadingAvatar || isRemovingAvatar}
                       className="inline-flex cursor-pointer rounded-xl border border-red-400/30 bg-red-500/10 px-5 py-3 font-semibold text-red-200 transition hover:bg-red-500/20 disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      {isRemovingAvatar ? "Removing..." : "Remove photo"}
+                      {isRemovingAvatar ? t.removingPhoto : t.removePhoto}
                     </button>
                   ) : null}
                 </div>
@@ -516,7 +518,7 @@ export default function ProfilePage() {
                 />
 
                 <p className="mt-3 text-sm text-slate-500">
-                  JPG, PNG, WebP or HEIC up to 25 MB. Crop, rotate, and adjust before saving.
+                  {t.photoHint}
                 </p>
               </div>
             </div>
@@ -768,7 +770,7 @@ export default function ProfilePage() {
               href="/dashboard"
               className="rounded-xl border border-white/10 px-6 py-3 text-center font-medium text-slate-300 hover:bg-white/5"
             >
-              Skip for now
+              {t.skipForNow}
             </Link>
 
             <button
@@ -776,7 +778,7 @@ export default function ProfilePage() {
               disabled={isSaving}
               className="rounded-xl bg-lime-400 px-7 py-3 font-semibold text-slate-950 hover:bg-lime-300 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {isSaving ? "Saving..." : "Save and continue"}
+              {isSaving ? t.saving : t.saveAndContinue}
             </button>
           </div>
         </form>

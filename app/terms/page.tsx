@@ -3,7 +3,7 @@ import { APP_NAME } from "@/lib/site-config";
 
 export default function TermsPage() {
   return (
-    <LegalPage title="Terms of Service" description={`Rules for using ${APP_NAME}.`}>
+    <LegalPage pageKey="terms" title="Terms of Service" description={`Rules for using ${APP_NAME}.`}>
       <section>
         <h2>Purpose, beta status, and eligibility</h2>
         <p>

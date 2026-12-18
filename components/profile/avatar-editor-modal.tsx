@@ -15,6 +15,8 @@ import {
   ZoomOut,
 } from "lucide-react";
 
+import { useI18n } from "@/components/providers/i18n-provider";
+
 type FilterPreset = {
   id: string;
   label: string;
@@ -212,6 +214,8 @@ export function AvatarEditorModal({
   onCancel,
   onSave,
 }: AvatarEditorModalProps) {
+  const { messages } = useI18n();
+  const t = messages.profile;
   const [crop, setCrop] = useState<Point>({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
   const [baseRotation, setBaseRotation] = useState(0);
@@ -329,9 +333,9 @@ export function AvatarEditorModal({
       <div className="max-h-[94vh] w-full max-w-3xl overflow-y-auto rounded-3xl border border-white/10 bg-slate-950 p-5 text-white shadow-2xl sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-xl font-semibold">Edit profile photo</h2>
+            <h2 className="text-xl font-semibold">{t.editorTitle}</h2>
             <p className="mt-1 text-xs text-slate-400">
-              Drag the photo or zoom to place any part inside the profile circle.
+              {t.editorHint}
             </p>
           </div>
 
@@ -341,7 +345,7 @@ export function AvatarEditorModal({
             disabled={isUploading}
             className="rounded-xl border border-white/10 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-white/5 disabled:opacity-50"
           >
-            Reset all
+            {t.resetAll}
           </button>
         </div>
 
@@ -390,40 +394,40 @@ export function AvatarEditorModal({
                 </button>
                 <button
                   type="button"
-                  title="Flip horizontal"
-                  aria-label="Flip horizontal"
+                  title={t.flipH}
+                  aria-label={t.flipH}
                   onClick={() => setFlipX((v) => !v)}
                   className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium transition ${
                     flipX ? "bg-lime-400/20 text-lime-300" : "text-slate-200 hover:bg-white/10"
                   }`}
                 >
                   <FlipHorizontal2 className="h-4 w-4" />
-                  Flip H
+                  {t.flipH}
                 </button>
                 <button
                   type="button"
-                  title="Flip vertical"
-                  aria-label="Flip vertical"
+                  title={t.flipV}
+                  aria-label={t.flipV}
                   onClick={() => setFlipY((v) => !v)}
                   className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium transition ${
                     flipY ? "bg-lime-400/20 text-lime-300" : "text-slate-200 hover:bg-white/10"
                   }`}
                 >
                   <FlipVertical2 className="h-4 w-4" />
-                  Flip V
+                  {t.flipV}
                 </button>
               </div>
 
               <button
                 type="button"
-                aria-label="Toggle grid"
+                aria-label={t.grid}
                 onClick={() => setShowGrid((v) => !v)}
                 className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-medium transition ${
                   showGrid ? "bg-lime-400/20 text-lime-300" : "text-slate-300 hover:bg-white/10"
                 }`}
               >
                 <Grid3X3 className="h-4 w-4" />
-                Grid
+                {t.grid}
               </button>
             </div>
           </div>
@@ -441,7 +445,7 @@ export function AvatarEditorModal({
                   }`}
                 >
                   <SlidersHorizontal className="h-3.5 w-3.5" />
-                  Crop & Angle
+                  {t.tabFrame}
                 </button>
                 <button
                   type="button"
@@ -453,7 +457,7 @@ export function AvatarEditorModal({
                   }`}
                 >
                   <Sparkles className="h-3.5 w-3.5" />
-                  Filters & Light
+                  {t.tabAdjust}
                 </button>
               </div>
 
@@ -461,13 +465,13 @@ export function AvatarEditorModal({
                 <div className="space-y-5">
                   <div>
                     <div className="mb-2 flex items-center justify-between text-sm">
-                      <span className="text-slate-300">Zoom</span>
+                      <span className="text-slate-300">{t.zoom}</span>
                       <span className="font-mono text-xs text-lime-300">{zoom.toFixed(1)}x</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
-                        aria-label="Zoom out"
+                        aria-label={t.zoom}
                         onClick={() => setZoom((z) => Math.max(1, Number((z - 0.2).toFixed(2))))}
                         className="rounded-lg border border-white/10 p-1.5 text-slate-300 hover:bg-white/10"
                       >
@@ -475,7 +479,7 @@ export function AvatarEditorModal({
                       </button>
                       <input
                         type="range"
-                        aria-label="Zoom"
+                        aria-label={t.zoom}
                         min={1}
                         max={5}
                         step={0.05}
@@ -485,7 +489,7 @@ export function AvatarEditorModal({
                       />
                       <button
                         type="button"
-                        aria-label="Zoom in"
+                        aria-label={t.zoom}
                         onClick={() => setZoom((z) => Math.min(5, Number((z + 0.2).toFixed(2))))}
                         className="rounded-lg border border-white/10 p-1.5 text-slate-300 hover:bg-white/10"
                       >
@@ -496,12 +500,12 @@ export function AvatarEditorModal({
 
                   <div>
                     <div className="mb-2 flex items-center justify-between text-sm">
-                      <span className="text-slate-300">Straighten</span>
+                      <span className="text-slate-300">{t.straighten}</span>
                       <span className="font-mono text-xs text-lime-300">{tilt > 0 ? `+${tilt}°` : `${tilt}°`}</span>
                     </div>
                     <input
                       type="range"
-                      aria-label="Straighten"
+                      aria-label={t.straighten}
                       min={-45}
                       max={45}
                       step={1}
@@ -516,7 +520,7 @@ export function AvatarEditorModal({
                         onClick={() => setTilt(0)}
                         className="text-slate-400 hover:text-lime-300"
                       >
-                        Center (0°)
+                        {t.center}
                       </button>
                       <span>+45°</span>
                     </div>
@@ -526,7 +530,7 @@ export function AvatarEditorModal({
                 <div className="space-y-4">
                   <div>
                     <p className="mb-2 text-xs font-medium uppercase tracking-wider text-slate-400">
-                      Presets
+                      {t.presets}
                     </p>
                     <div className="flex flex-wrap gap-1.5">
                       {FILTER_PRESETS.map((preset) => (
@@ -548,12 +552,12 @@ export function AvatarEditorModal({
 
                   <div>
                     <div className="mb-1 flex justify-between text-xs">
-                      <span className="text-slate-300">Brightness</span>
+                      <span className="text-slate-300">{t.brightness}</span>
                       <span className="font-mono text-lime-300">{brightness}%</span>
                     </div>
                     <input
                       type="range"
-                      aria-label="Brightness"
+                      aria-label={t.brightness}
                       min={60}
                       max={140}
                       step={1}
@@ -568,12 +572,12 @@ export function AvatarEditorModal({
 
                   <div>
                     <div className="mb-1 flex justify-between text-xs">
-                      <span className="text-slate-300">Contrast</span>
+                      <span className="text-slate-300">{t.contrast}</span>
                       <span className="font-mono text-lime-300">{contrast}%</span>
                     </div>
                     <input
                       type="range"
-                      aria-label="Contrast"
+                      aria-label={t.contrast}
                       min={60}
                       max={140}
                       step={1}
@@ -588,12 +592,12 @@ export function AvatarEditorModal({
 
                   <div>
                     <div className="mb-1 flex justify-between text-xs">
-                      <span className="text-slate-300">Saturation</span>
+                      <span className="text-slate-300">{t.saturation}</span>
                       <span className="font-mono text-lime-300">{saturation}%</span>
                     </div>
                     <input
                       type="range"
-                      aria-label="Saturation"
+                      aria-label={t.saturation}
                       min={0}
                       max={160}
                       step={1}
@@ -630,7 +634,7 @@ export function AvatarEditorModal({
                   onClick={onCancel}
                   className="rounded-xl border border-white/10 px-4 py-3 text-sm font-medium text-slate-300 transition hover:bg-white/5 disabled:opacity-50"
                 >
-                  Cancel
+                  {messages.common.cancel}
                 </button>
                 <button
                   type="button"
@@ -638,7 +642,7 @@ export function AvatarEditorModal({
                   onClick={() => void handleSaveClick()}
                   className="rounded-xl bg-lime-400 px-4 py-3 text-sm font-semibold text-slate-950 transition hover:bg-lime-300 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  {isUploading ? "Saving..." : "Save photo"}
+                  {isUploading ? t.uploadingPhoto : t.savePhoto}
                 </button>
               </div>
             </div>

@@ -8,6 +8,7 @@ import { ArrowRight, MapPin, RefreshCw, UserRoundCheck, UsersRound } from "lucid
 import { Button } from "@/components/ui/button";
 import { InlineError } from "@/components/ui/inline-error";
 import { LoadingState } from "@/components/ui/loading-state";
+import { useI18n } from "@/components/providers/i18n-provider";
 import { useAuth } from "@/hooks/use-auth";
 import { APP_NAME } from "@/lib/site-config";
 
@@ -52,6 +53,8 @@ function DashboardSkeleton() {
 export default function DashboardPage() {
   const router = useRouter();
   const { user, isAuthLoading } = useAuth();
+  const { messages, format } = useI18n();
+  const t = messages.dashboard;
   const [dashboard, setDashboard] = useState<DashboardData>(emptyDashboard);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
@@ -187,12 +190,12 @@ export default function DashboardPage() {
   const firstName =
     dashboard.profile?.display_name?.trim().split(/\s+/)[0] ||
     user?.user_metadata?.first_name ||
-    "Athlete";
+    t.athleteFallback;
 
   if (isAuthLoading) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-transparent text-white">
-        <LoadingState label="Loading your dashboard…" />
+        <LoadingState label={t.loading} />
       </main>
     );
   }
@@ -201,7 +204,7 @@ export default function DashboardPage() {
     return (
       <main className="flex min-h-screen items-center justify-center bg-transparent px-6 text-white">
         <p className="text-center text-sm text-slate-400">
-          Sign in to view your dashboard. Redirecting…
+          {t.redirecting}
         </p>
       </main>
     );
@@ -212,16 +215,15 @@ export default function DashboardPage() {
       <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14">
         <div className="rounded-3xl border border-white/10 bg-white/5 p-6 sm:p-8">
           <p className="text-sm font-semibold uppercase tracking-[0.25em] text-lime-400">
-            Welcome to {APP_NAME}
+            {format(t.eyebrow, { appName: APP_NAME })}
           </p>
 
           <h1 className="mt-4 text-3xl font-bold sm:text-4xl">
-            Welcome, {firstName}
+            {format(t.welcomeUser, { name: firstName })}
           </h1>
 
           <p className="mt-4 max-w-2xl text-slate-300">
-            Complete your sports profile, discover compatible athletes, and
-            grow your sports community.
+            {t.subtitle}
           </p>
 
           {error ? (
@@ -233,7 +235,7 @@ export default function DashboardPage() {
                 onClick={() => void loadDashboard()}
               >
                 <RefreshCw />
-                Retry
+                {messages.common.retry}
               </Button>
             </InlineError>
           ) : isLoading ? (
@@ -242,63 +244,63 @@ export default function DashboardPage() {
             <div className="mt-8 grid gap-5 md:grid-cols-3">
               <article className="flex min-h-56 flex-col rounded-2xl border border-white/10 bg-slate-900 p-6">
                 <UserRoundCheck className="size-5 text-lime-400" aria-hidden="true" />
-                <p className="mt-4 text-sm text-slate-400">Profile completion</p>
+                <p className="mt-4 text-sm text-slate-400">{t.profileCompletion}</p>
                 <p className="mt-2 text-3xl font-bold text-lime-400">
                   {profileCompletion}%
                 </p>
                 <p className="mt-2 text-sm text-slate-400">
                   {profileCompletion === 100
-                    ? "Your sports profile is ready for discovery."
-                    : "Add missing profile details to improve your matches."}
+                    ? t.profileReady
+                    : t.profileNeedsDetails}
                 </p>
                 <Link
                   href={dashboard.sportsCount > 0 ? "/profile" : "/profile/sports"}
                   className="mt-auto inline-flex items-center gap-1 pt-5 text-sm font-semibold text-lime-400 hover:text-lime-300"
                 >
-                  {profileCompletion === 100 ? "Review profile" : "Complete profile"}
-                  <ArrowRight className="size-4" aria-hidden="true" />
+                  {profileCompletion === 100 ? t.reviewProfile : t.completeProfile}
+                  <ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />
                 </Link>
               </article>
 
               <article className="flex min-h-56 flex-col rounded-2xl border border-white/10 bg-slate-900 p-6">
                 <MapPin className="size-5 text-lime-400" aria-hidden="true" />
-                <p className="mt-4 text-sm text-slate-400">Athletes nearby</p>
+                <p className="mt-4 text-sm text-slate-400">{t.athletesNearby}</p>
                 <p className="mt-2 text-3xl font-bold text-lime-400">
                   {dashboard.nearbyAthleteCount ?? "—"}
                 </p>
                 <p className="mt-2 text-sm text-slate-400">
                   {!dashboard.profile?.city_name
-                    ? "Add your city to see athletes near you."
+                    ? t.addCityHint
                     : dashboard.nearbyAthleteCount === 0
-                      ? `No discoverable athletes in ${dashboard.profile.city_name} yet.`
-                      : `Discover athletes in ${dashboard.profile.city_name}.`}
+                      ? format(t.noNearbyInCity, { city: dashboard.profile.city_name })
+                      : format(t.discoverInCity, { city: dashboard.profile.city_name })}
                 </p>
                 <Link
                   href={dashboard.profile?.city_name ? discoverHref : "/profile"}
                   className="mt-auto inline-flex items-center gap-1 pt-5 text-sm font-semibold text-lime-400 hover:text-lime-300"
                 >
-                  {dashboard.profile?.city_name ? "Discover nearby athletes" : "Add location"}
-                  <ArrowRight className="size-4" aria-hidden="true" />
+                  {dashboard.profile?.city_name ? t.discoverNearbyBtn : t.addLocationBtn}
+                  <ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />
                 </Link>
               </article>
 
               <article className="flex min-h-56 flex-col rounded-2xl border border-white/10 bg-slate-900 p-6">
                 <UsersRound className="size-5 text-lime-400" aria-hidden="true" />
-                <p className="mt-4 text-sm text-slate-400">Connections</p>
+                <p className="mt-4 text-sm text-slate-400">{t.connections}</p>
                 <p className="mt-2 text-3xl font-bold text-lime-400">
                   {dashboard.connectionCount}
                 </p>
                 <p className="mt-2 text-sm text-slate-400">
                   {dashboard.connectionCount === 0
-                    ? "Accepted sports connections will appear here."
-                    : "Keep up with your accepted sports connections."}
+                    ? t.connectionsEmptyDesc
+                    : t.connectionsActiveDesc}
                 </p>
                 <Link
                   href={dashboard.connectionCount > 0 ? "/connections" : discoverHref}
                   className="mt-auto inline-flex items-center gap-1 pt-5 text-sm font-semibold text-lime-400 hover:text-lime-300"
                 >
-                  {dashboard.connectionCount > 0 ? "View connections" : "Find athletes"}
-                  <ArrowRight className="size-4" aria-hidden="true" />
+                  {dashboard.connectionCount > 0 ? t.viewConnections : t.findAthletes}
+                  <ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />
                 </Link>
               </article>
             </div>

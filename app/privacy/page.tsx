@@ -7,6 +7,7 @@ export default function PrivacyPage() {
 
   return (
     <LegalPage
+      pageKey="privacy"
       title="Privacy Notice"
       description={`How ${APP_NAME} collects, protects, and deletes personal data under EU/French GDPR (RGPD).`}
     >

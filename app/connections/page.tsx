@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 
+import { useI18n } from "@/components/providers/i18n-provider";
 import { useAuth } from "@/hooks/use-auth";
 import { MEMBER_FALLBACK_NAME } from "@/lib/site-config";
 import { safeStorageImageUrl } from "@/lib/supabase/storage-url";
@@ -39,6 +40,8 @@ function attachProfiles(
 export default function ConnectionsPage() {
     const router = useRouter();
     const { supabase, user, isAuthLoading } = useAuth();
+    const { messages } = useI18n();
+    const t = messages.connections;
     const [sentRequests, setSentRequests] = useState<ConnectionRequest[]>([]);
 
     const [currentUserId, setCurrentUserId] = useState("");
@@ -189,15 +192,15 @@ export default function ConnectionsPage() {
             <section className="mx-auto max-w-4xl px-6 py-14">
                 <div>
                     <p className="text-sm font-semibold uppercase tracking-[0.25em] text-lime-400">
-                        Connections
+                        {t.eyebrow}
                     </p>
 
                     <h1 className="mt-4 text-4xl font-bold">
-                        Connection requests
+                        {t.title}
                     </h1>
 
                     <p className="mt-3 text-slate-400">
-                        Review people who want to connect with you.
+                        {t.subtitle}
                     </p>
                 </div>
 
@@ -225,7 +228,7 @@ export default function ConnectionsPage() {
                             href="/discover"
                             className="mt-6 inline-flex rounded-xl bg-lime-400 px-6 py-3 font-semibold text-slate-950 transition hover:bg-lime-300"
                         >
-                            Discover athletes
+                            {t.discoverCta}
                         </Link>
                     </div>
                 ) : (
@@ -285,7 +288,7 @@ export default function ConnectionsPage() {
                                             }
                                             className="rounded-xl border border-white/10 px-5 py-3 font-medium text-slate-300 transition hover:bg-white/5"
                                         >
-                                            Decline
+                                            {t.decline}
                                         </button>
 
                                         <button
@@ -295,7 +298,7 @@ export default function ConnectionsPage() {
                                             }
                                             className="rounded-xl bg-lime-400 px-5 py-3 font-semibold text-slate-950 transition hover:bg-lime-300"
                                         >
-                                            Accept
+                                            {t.accept}
                                         </button>
                                     </div>
                                 </article>

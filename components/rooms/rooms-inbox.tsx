@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { MessageInbox, MessageInboxLoading } from "@/components/messages/message-inbox";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Surface } from "@/components/ui/surface";
+import { useI18n } from "@/components/providers/i18n-provider";
 import { useAuth } from "@/hooks/use-auth";
 import { APP_NAME } from "@/lib/site-config";
 import type { InboxConversation } from "@/lib/messages/get-message-inbox";
@@ -30,6 +31,8 @@ type ConversationRow = {
 export function RoomsInbox() {
   const router = useRouter();
   const { supabase, user, isAuthLoading } = useAuth();
+  const { messages, format } = useI18n();
+  const t = messages.rooms;
   const [conversations, setConversations] = useState<InboxConversation[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
@@ -167,17 +170,17 @@ export function RoomsInbox() {
     <main className="min-h-screen bg-transparent text-foreground">
       <section className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
         <header className="mb-6 sm:mb-8">
-          <p className="text-sm font-semibold tracking-wide text-primary">Direct conversations</p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">Rooms</h1>
-          <p className="mt-2 text-sm text-muted-foreground sm:text-base">Keep in touch with your {APP_NAME} connections.</p>
+          <p className="text-sm font-semibold tracking-wide text-primary">{messages.nav.messages}</p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">{t.title}</h1>
+          <p className="mt-2 text-sm text-muted-foreground sm:text-base">{format(t.subtitle, { appName: APP_NAME })}</p>
         </header>
         {isLoading ? <MessageInboxLoading /> : error ? (
           <Surface variant="glass">
-            <EmptyState icon={AlertCircle} title="Rooms could not be loaded" description={error} />
+            <EmptyState icon={AlertCircle} title={t.title} description={error} />
           </Surface>
         ) : conversations.length === 0 ? (
           <Surface variant="glass">
-            <EmptyState icon={MessageCircle} title="No conversations yet" description="Open a connected athlete’s profile to start a conversation." />
+            <EmptyState icon={MessageCircle} title={t.emptyTitle} description={t.emptyDesc} />
           </Surface>
         ) : (
           <MessageInbox

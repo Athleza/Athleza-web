@@ -1,6 +1,9 @@
+"use client";
+
 import Link from "next/link";
 import { MessageCircle } from "lucide-react";
 
+import { useI18n } from "@/components/providers/i18n-provider";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -13,10 +16,11 @@ export function MessagesButton({
   unreadCount,
   onNavigate,
 }: MessagesButtonProps) {
+  const { messages, format } = useI18n();
   const label =
     unreadCount > 0
-      ? `Messages, ${unreadCount} unread`
-      : "Messages";
+      ? format(messages.nav.messagesUnread, { count: unreadCount })
+      : messages.nav.messages;
 
   return (
     <Link

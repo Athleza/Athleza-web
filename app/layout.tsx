@@ -4,6 +4,9 @@ import { cn } from "@/lib/utils";
 import { APP_NAME } from "@/lib/site-config";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ApplicationFrame } from "@/components/layout/application-frame";
+import { I18nProvider } from "@/components/providers/i18n-provider";
+import { LOCALE_METADATA } from "@/lib/i18n";
+import { getServerLocale } from "@/lib/i18n/server";
 
 if (!process.env.APP_URL) throw new Error("APP_URL is not defined");
 
@@ -17,21 +20,27 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const locale = await getServerLocale();
+  const dir = LOCALE_METADATA[locale].dir;
+
   return (
     <html
-      lang="en"
+      lang={locale}
+      dir={dir}
       suppressHydrationWarning
       className={cn("dark h-full antialiased")}
     >
       <body className="flex min-h-full flex-col bg-background text-foreground">
-        <TooltipProvider>
-          <ApplicationFrame>{children}</ApplicationFrame>
-        </TooltipProvider>
+        <I18nProvider initialLocale={locale}>
+          <TooltipProvider>
+            <ApplicationFrame>{children}</ApplicationFrame>
+          </TooltipProvider>
+        </I18nProvider>
       </body>
     </html>
   );

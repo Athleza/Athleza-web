@@ -12,6 +12,7 @@ export default function MentionsLegalesPage() {
 
   return (
     <LegalPage
+      pageKey="mentions"
       title="Legal Notice (Mentions légales)"
       description={`Publisher and hosting disclosures for ${APP_NAME} in accordance with French law (LCEN, art. 1-1).`}
     >

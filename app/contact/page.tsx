@@ -7,7 +7,7 @@ export default function ContactPage() {
   if (!process.env.LEGAL_OWNER_NAME) throw new Error("LEGAL_OWNER_NAME is not defined");
 
   return (
-    <LegalPage title="Contact" description={`How to reach the ${APP_NAME} service contact.`}>
+    <LegalPage pageKey="contact" title="Contact" description={`How to reach the ${APP_NAME} service contact.`}>
       <section>
         <h2>Support</h2>
         <p>

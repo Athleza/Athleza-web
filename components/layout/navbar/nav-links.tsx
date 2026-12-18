@@ -7,6 +7,7 @@ import {
   isNavigationItemActive,
   type NavigationItem,
 } from "@/components/layout/navbar/navigation-items";
+import { useI18n } from "@/components/providers/i18n-provider";
 import { cn } from "@/lib/utils";
 
 type NavLinksProps = {
@@ -25,14 +26,16 @@ export function NavLinks({
   onNavigate,
 }: NavLinksProps) {
   const reduceMotion = useReducedMotion();
+  const { messages, format } = useI18n();
 
   return (
-    <nav aria-label={orientation === "desktop" ? "Primary navigation" : "Mobile navigation"}>
+    <nav aria-label={orientation === "desktop" ? messages.nav.primaryNav : messages.nav.mobileNav}>
       <ul className={cn("flex", orientation === "desktop" ? "items-center gap-1" : "flex-col gap-1")}>
         {items.map((item) => {
           const active = isNavigationItemActive(item, pathname);
           const Icon = item.icon;
           const showCount = item.href === "/connections" && pendingRequestsCount > 0;
+          const label = messages.nav[item.key];
 
           return (
             <li key={item.href}>
@@ -55,17 +58,17 @@ export function NavLinks({
                       "absolute bg-primary/80",
                       orientation === "desktop"
                         ? "inset-x-3 -bottom-[9px] h-0.5 rounded-full shadow-[0_0_12px_var(--primary)]"
-                        : "inset-y-2 left-0 w-0.5 rounded-full",
+                        : "inset-y-2 start-0 w-0.5 rounded-full",
                     )}
                     transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 34 }}
                   />
                 )}
                 <Icon aria-hidden="true" className={cn("size-4", orientation === "mobile" && "size-5")} />
-                <span>{item.label}</span>
+                <span>{label}</span>
                 {showCount && (
                   <span
-                    aria-label={`${pendingRequestsCount} pending connection requests`}
-                    className="ml-auto inline-flex min-w-5 items-center justify-center rounded-full bg-primary/15 px-1.5 py-0.5 text-[11px] font-semibold leading-none text-primary"
+                    aria-label={format(messages.nav.pendingRequestsAria, { count: pendingRequestsCount })}
+                    className="ms-auto inline-flex min-w-5 items-center justify-center rounded-full bg-primary/15 px-1.5 py-0.5 text-[11px] font-semibold leading-none text-primary"
                   >
                     {pendingRequestsCount > 99 ? "99+" : pendingRequestsCount}
                   </span>

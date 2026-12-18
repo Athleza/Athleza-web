@@ -1,0 +1,45 @@
+import { describe, expect, it } from "vitest";
+import {
+  detectLocaleFromHeader,
+  formatMessage,
+  getMessages,
+  LOCALE_METADATA,
+  normalizeLocale,
+  SUPPORTED_LOCALES,
+} from "./index";
+
+describe("i18n configuration and dictionaries", () => {
+  it("supports all 8 world languages with matching message shapes", () => {
+    expect(SUPPORTED_LOCALES).toEqual(["en", "fr", "es", "pt", "ar", "hi", "zh", "fa"]);
+    const base = getMessages("en");
+    const baseSections = Object.keys(base) as Array<keyof typeof base>;
+
+    for (const locale of SUPPORTED_LOCALES) {
+      const dict = getMessages(locale);
+      expect(Object.keys(dict)).toEqual(baseSections);
+      for (const section of baseSections) {
+        expect(Object.keys(dict[section])).toEqual(Object.keys(base[section]));
+      }
+    }
+  });
+
+  it("marks Arabic and Persian as RTL and others as LTR", () => {
+    expect(LOCALE_METADATA.ar.dir).toBe("rtl");
+    expect(LOCALE_METADATA.fa.dir).toBe("rtl");
+    expect(LOCALE_METADATA.en.dir).toBe("ltr");
+    expect(LOCALE_METADATA.fr.dir).toBe("ltr");
+    expect(LOCALE_METADATA.zh.dir).toBe("ltr");
+  });
+
+  it("detects and normalizes locales cleanly", () => {
+    expect(normalizeLocale("fr-FR")).toBe("fr");
+    expect(normalizeLocale("FA_IR")).toBe("fa");
+    expect(normalizeLocale("xx")).toBe("en");
+    expect(detectLocaleFromHeader("es-ES,es;q=0.9,en;q=0.8")).toBe("es");
+    expect(detectLocaleFromHeader("de-DE;q=0.8,zh-CN;q=0.9")).toBe("zh");
+  });
+
+  it("formats template placeholders", () => {
+    expect(formatMessage("Welcome to {appName}", { appName: "Spornest" })).toBe("Welcome to Spornest");
+  });
+});
