@@ -1,13 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type LType from "leaflet";
 import { MapPin, Minus, Plus, RotateCcw, ShieldCheck } from "lucide-react";
 
 import { useI18n } from "@/components/providers/i18n-provider";
 import { Button } from "@/components/ui/button";
 import { translateSportName } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+
+import "leaflet/dist/leaflet.css";
 
 export type PrivacyMapMarker = {
   id: string;
@@ -21,8 +24,9 @@ export type PrivacyMapMarker = {
   actionLabel: string;
 };
 
-const SVG_WIDTH = 900;
-const SVG_HEIGHT = 480;
+const DARK_TILE_URL =
+  "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png";
+const OSM_FALLBACK_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 
 export function PrivacyZoneMap({
   markers,
@@ -31,50 +35,193 @@ export function PrivacyZoneMap({
 }) {
   const { locale, engagement, format } = useI18n();
   const m = engagement.map;
-  const [zoom, setZoom] = useState(1);
   const [selectedId, setSelectedId] = useState<string | null>(
     markers[0]?.id ?? null,
   );
+  const [mapReady, setMapReady] = useState(false);
 
-  const bounds = useMemo(() => {
-    if (markers.length === 0) {
-      return { minLat: 20, maxLat: 58, minLng: -15, maxLng: 60 };
-    }
-    const lats = markers.map((item) => item.lat);
-    const lngs = markers.map((item) => item.lng);
-    const rawMinLat = Math.min(...lats);
-    const rawMaxLat = Math.max(...lats);
-    const rawMinLng = Math.min(...lngs);
-    const rawMaxLng = Math.max(...lngs);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const leafletRef = useRef<typeof LType | null>(null);
+  const mapRef = useRef<LType.Map | null>(null);
+  const layerGroupRef = useRef<LType.LayerGroup | null>(null);
 
-    const padLat = Math.max(4, (rawMaxLat - rawMinLat) * 0.3) / zoom;
-    const padLng = Math.max(8, (rawMaxLng - rawMinLng) * 0.3) / zoom;
-    const centerLat = (rawMinLat + rawMaxLat) / 2;
-    const centerLng = (rawMinLng + rawMaxLng) / 2;
-    const halfLat = ((rawMaxLat - rawMinLat) / 2) / zoom + padLat;
-    const halfLng = ((rawMaxLng - rawMinLng) / 2) / zoom + padLng;
-
-    return {
-      minLat: Math.max(-75, centerLat - halfLat),
-      maxLat: Math.min(78, centerLat + halfLat),
-      minLng: Math.max(-180, centerLng - halfLng),
-      maxLng: Math.min(180, centerLng + halfLng),
-    };
-  }, [markers, zoom]);
-
-  const projected = useMemo(() => {
-    const spanLng = Math.max(2, bounds.maxLng - bounds.minLng);
-    const spanLat = Math.max(2, bounds.maxLat - bounds.minLat);
-
-    return markers.map((marker) => {
-      const x = ((marker.lng - bounds.minLng) / spanLng) * (SVG_WIDTH - 120) + 60;
-      const y = ((bounds.maxLat - marker.lat) / spanLat) * (SVG_HEIGHT - 100) + 50;
-      return { ...marker, x, y };
-    });
-  }, [bounds, markers]);
+  const activeSelectedId =
+    markers.some((item) => item.id === selectedId)
+      ? selectedId
+      : (markers[0]?.id ?? null);
 
   const selected =
-    projected.find((item) => item.id === selectedId) ?? projected[0] ?? null;
+    markers.find((item) => item.id === activeSelectedId) ?? markers[0] ?? null;
+
+  const fitAllMarkers = useCallback(
+    (animate = true) => {
+      const map = mapRef.current;
+      const L = leafletRef.current;
+      if (!map || !L || markers.length === 0) return;
+
+      if (markers.length === 1) {
+        map.setView([markers[0].lat, markers[0].lng], 12, { animate });
+        return;
+      }
+
+      const bounds = L.latLngBounds(
+        markers.map((item) => [item.lat, item.lng] as [number, number]),
+      );
+      if (bounds.getNorthEast().equals(bounds.getSouthWest())) {
+        map.setView([markers[0].lat, markers[0].lng], 12, { animate });
+      } else {
+        map.fitBounds(bounds, {
+          padding: [48, 48],
+          maxZoom: 12,
+          animate,
+        });
+      }
+    },
+    [markers],
+  );
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container || markers.length === 0) return;
+
+    let cancelled = false;
+    let resizeObserver: ResizeObserver | null = null;
+
+    async function initMap() {
+      const L = (await import("leaflet")).default;
+      if (cancelled || !containerRef.current || mapRef.current) return;
+
+      leafletRef.current = L;
+
+      const initialCenter: [number, number] = markers[0]
+        ? [markers[0].lat, markers[0].lng]
+        : [48.86, 2.35];
+
+      const map = L.map(containerRef.current, {
+        center: initialCenter,
+        zoom: 11,
+        minZoom: 2,
+        maxZoom: 14,
+        zoomControl: false,
+        attributionControl: true,
+      });
+
+      let fallbackApplied = false;
+      const primaryLayer = L.tileLayer(DARK_TILE_URL, {
+        subdomains: "abcd",
+        maxZoom: 14,
+        attribution: "&copy; OpenStreetMap &copy; CARTO",
+      });
+
+      primaryLayer.on("tileerror", () => {
+        if (fallbackApplied || cancelled) return;
+        fallbackApplied = true;
+        primaryLayer.remove();
+        L.tileLayer(OSM_FALLBACK_URL, {
+          maxZoom: 14,
+          attribution: "&copy; OpenStreetMap",
+        }).addTo(map);
+      });
+
+      primaryLayer.addTo(map);
+
+      const group = L.layerGroup().addTo(map);
+      mapRef.current = map;
+      layerGroupRef.current = group;
+
+      window.requestAnimationFrame(() => {
+        if (!cancelled) {
+          map.invalidateSize();
+          setMapReady(true);
+        }
+      });
+
+      if (typeof ResizeObserver !== "undefined" && containerRef.current) {
+        resizeObserver = new ResizeObserver(() => {
+          map.invalidateSize();
+        });
+        resizeObserver.observe(containerRef.current);
+      }
+    }
+
+    void initMap();
+
+    return () => {
+      cancelled = true;
+      resizeObserver?.disconnect();
+      if (mapRef.current) {
+        mapRef.current.remove();
+        mapRef.current = null;
+      }
+      layerGroupRef.current = null;
+      setMapReady(false);
+    };
+  }, [markers.length > 0]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    const map = mapRef.current;
+    const L = leafletRef.current;
+    const group = layerGroupRef.current;
+    if (!map || !L || !group || !mapReady) return;
+
+    group.clearLayers();
+
+    for (const marker of markers) {
+      const isSelected = marker.id === activeSelectedId;
+
+      const zoneCircle = L.circle([marker.lat, marker.lng], {
+        radius: 1500,
+        color: isSelected ? "#a3e635" : "#38bdf8",
+        weight: isSelected ? 2 : 1.25,
+        opacity: isSelected ? 0.85 : 0.45,
+        fillColor: isSelected ? "#a3e635" : "#38bdf8",
+        fillOpacity: isSelected ? 0.18 : 0.08,
+        dashArray: "4 4",
+      });
+
+      const dot = L.circleMarker([marker.lat, marker.lng], {
+        radius: isSelected ? 9 : 6.5,
+        color: "#020617",
+        weight: 2,
+        fillColor: isSelected ? "#bef264" : "#38bdf8",
+        fillOpacity: 1,
+      });
+
+      dot.bindTooltip(
+        `${marker.title}${marker.subtitle ? ` · ${marker.subtitle}` : ""}`,
+        {
+          direction: "top",
+          offset: [0, -8],
+          className: "spornest-map-tooltip",
+        },
+      );
+
+      const handleClick = () => {
+        setSelectedId(marker.id);
+      };
+
+      zoneCircle.on("click", handleClick);
+      dot.on("click", handleClick);
+
+      zoneCircle.addTo(group);
+      dot.addTo(group);
+    }
+  }, [activeSelectedId, mapReady, markers]);
+
+  useEffect(() => {
+    if (!mapReady) return;
+    fitAllMarkers(false);
+  }, [fitAllMarkers, mapReady]);
+
+  function focusMarker(marker: PrivacyMapMarker) {
+    setSelectedId(marker.id);
+    const map = mapRef.current;
+    if (map) {
+      map.flyTo([marker.lat, marker.lng], Math.max(map.getZoom(), 11), {
+        duration: 0.45,
+      });
+    }
+  }
 
   if (markers.length === 0) {
     return (
@@ -98,14 +245,16 @@ export function PrivacyZoneMap({
       </div>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_21rem]">
-        <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-slate-950/90 shadow-surface">
-          <div className="absolute top-3 end-3 z-10 flex gap-1.5 rounded-xl border border-white/10 bg-slate-950/85 p-1 backdrop-blur">
+        <div className="relative h-[360px] overflow-hidden rounded-3xl border border-white/10 bg-[#0b1120] shadow-surface sm:h-[440px]">
+          <div ref={containerRef} className="size-full z-0" />
+
+          <div className="absolute top-3 end-3 z-[400] flex flex-col gap-1 rounded-xl border border-white/15 bg-slate-950/90 p-1 shadow-lg backdrop-blur">
             <Button
               type="button"
               size="icon-xs"
               variant="ghost"
               aria-label={m.zoomIn}
-              onClick={() => setZoom((z) => Math.min(4, Number((z * 1.35).toFixed(2))))}
+              onClick={() => mapRef.current?.zoomIn()}
             >
               <Plus className="size-3.5" />
             </Button>
@@ -114,7 +263,7 @@ export function PrivacyZoneMap({
               size="icon-xs"
               variant="ghost"
               aria-label={m.zoomOut}
-              onClick={() => setZoom((z) => Math.max(0.6, Number((z / 1.35).toFixed(2))))}
+              onClick={() => mapRef.current?.zoomOut()}
             >
               <Minus className="size-3.5" />
             </Button>
@@ -123,91 +272,11 @@ export function PrivacyZoneMap({
               size="icon-xs"
               variant="ghost"
               aria-label={m.resetView}
-              onClick={() => setZoom(1)}
+              onClick={() => fitAllMarkers(true)}
             >
               <RotateCcw className="size-3.5" />
             </Button>
           </div>
-
-          <svg
-            viewBox={`0 0 ${SVG_WIDTH} ${SVG_HEIGHT}`}
-            className="h-[340px] w-full sm:h-[420px]"
-            role="img"
-            aria-label={m.approxZone}
-          >
-            <defs>
-              <radialGradient id="zoneGlow" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="rgb(163 230 53)" stopOpacity="0.4" />
-                <stop offset="70%" stopColor="rgb(163 230 53)" stopOpacity="0.12" />
-                <stop offset="100%" stopColor="rgb(163 230 53)" stopOpacity="0" />
-              </radialGradient>
-            </defs>
-
-            <rect width={SVG_WIDTH} height={SVG_HEIGHT} fill="rgb(2 6 23)" />
-
-            {/* Subtle lat/lng coordinate grid */}
-            {Array.from({ length: 8 }, (_, idx) => (
-              <line
-                key={`v-${idx}`}
-                x1={(idx + 1) * (SVG_WIDTH / 9)}
-                y1={0}
-                x2={(idx + 1) * (SVG_WIDTH / 9)}
-                y2={SVG_HEIGHT}
-                stroke="rgba(255,255,255,0.05)"
-                strokeDasharray="4 6"
-              />
-            ))}
-            {Array.from({ length: 4 }, (_, idx) => (
-              <line
-                key={`h-${idx}`}
-                x1={0}
-                y1={(idx + 1) * (SVG_HEIGHT / 5)}
-                x2={SVG_WIDTH}
-                y2={(idx + 1) * (SVG_HEIGHT / 5)}
-                stroke="rgba(255,255,255,0.05)"
-                strokeDasharray="4 6"
-              />
-            ))}
-
-            {projected.map((marker) => {
-              const isSelected = selected?.id === marker.id;
-              return (
-                <g
-                  key={marker.id}
-                  transform={`translate(${marker.x}, ${marker.y})`}
-                  onClick={() => setSelectedId(marker.id)}
-                  className="cursor-pointer"
-                >
-                  <circle r={isSelected ? 34 : 26} fill="url(#zoneGlow)" />
-                  <circle
-                    r={isSelected ? 22 : 16}
-                    fill="none"
-                    stroke="rgb(163 230 53)"
-                    strokeOpacity={isSelected ? 0.85 : 0.35}
-                    strokeWidth={isSelected ? 2 : 1.25}
-                    strokeDasharray="3 3"
-                  />
-                  <circle
-                    r={isSelected ? 7.5 : 5.5}
-                    fill={isSelected ? "rgb(190 242 100)" : "rgb(56 189 248)"}
-                    stroke="rgb(2 6 23)"
-                    strokeWidth={2}
-                  />
-                  {isSelected && (
-                    <text
-                      y={-28}
-                      textAnchor="middle"
-                      fill="white"
-                      fontSize="12"
-                      fontWeight="600"
-                    >
-                      {marker.title}
-                    </text>
-                  )}
-                </g>
-              );
-            })}
-          </svg>
         </div>
 
         <aside className="flex flex-col justify-between rounded-3xl border border-white/10 bg-surface/85 p-5 shadow-surface">
@@ -236,12 +305,12 @@ export function PrivacyZoneMap({
                 )}
               </div>
 
-              <div className="mt-5 max-h-40 space-y-1.5 overflow-y-auto border-t border-white/10 pt-4">
-                {projected.slice(0, 8).map((item) => (
+              <div className="mt-5 max-h-44 space-y-1.5 overflow-y-auto border-t border-white/10 pt-4">
+                {markers.slice(0, 12).map((item) => (
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => setSelectedId(item.id)}
+                    onClick={() => focusMarker(item)}
                     className={cn(
                       "flex w-full items-center justify-between rounded-xl px-2.5 py-1.5 text-start text-xs transition",
                       selected.id === item.id

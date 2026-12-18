@@ -380,10 +380,32 @@ export default function ProfilePage() {
     setMessage("");
     setIsSaving(true);
 
-    const coords =
+    let coords =
       locationVisibility === "hidden"
         ? null
         : resolveCityCoordinates(cityName.trim(), countryName.trim());
+
+    if (!coords && locationVisibility !== "hidden" && cityName.trim()) {
+      try {
+        const params = new URLSearchParams({
+          city: cityName.trim(),
+          country: countryName.trim(),
+        });
+        const geoRes = await fetch(`/api/geo/resolve?${params.toString()}`);
+        const geoJson = (await geoRes.json().catch(() => null)) as {
+          point?: { lat: number; lng: number } | null;
+        } | null;
+        if (geoJson?.point) {
+          coords = {
+            lat: geoJson.point.lat,
+            lng: geoJson.point.lng,
+            isApproximate: true,
+          };
+        }
+      } catch {
+        // Keep null if geocoder is unavailable.
+      }
+    }
 
     const basePayload = {
       id: userId,
