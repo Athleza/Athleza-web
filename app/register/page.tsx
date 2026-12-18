@@ -6,6 +6,7 @@ import { APP_NAME } from "@/lib/site-config";
 
 export default function RegisterPage() {
   const [message, setMessage] = useState("");
+  const [accountExists, setAccountExists] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
@@ -15,6 +16,7 @@ export default function RegisterPage() {
   const form = event.currentTarget;
 
   setMessage("");
+  setAccountExists(false);
   setIsLoading(true);
 
   try {
@@ -76,9 +78,10 @@ if (!isValidDate) {
         birthDate,
       }),
     });
-    const result = await response.json().catch(() => null) as { error?: string } | null;
+    const result = await response.json().catch(() => null) as { error?: string; code?: string } | null;
 
     if (!response.ok) {
+      setAccountExists(response.status === 409 || result?.code === "ACCOUNT_EXISTS");
       setMessage(result?.error ?? "We could not complete that request. Check your details and try again.");
       return;
     }
@@ -388,15 +391,26 @@ if (!isValidDate) {
                 </label>
               </div>
 {message && (
-  <p
+  <div
+    role={message.startsWith("Account created") ? "status" : "alert"}
     className={`rounded-xl px-4 py-3 text-sm ${
       message.startsWith("Account created")
         ? "bg-lime-400/10 text-lime-300"
         : "bg-red-500/10 text-red-300"
     }`}
   >
-    {message}
-  </p>
+    <p>{message}</p>
+    {accountExists && (
+      <div className="mt-2 flex flex-wrap gap-4 text-xs font-semibold">
+        <Link href="/login" className="text-lime-300 underline hover:text-lime-200">
+          Log in to your account
+        </Link>
+        <Link href="/forgot-password" className="text-slate-200 underline hover:text-white">
+          Forgot password?
+        </Link>
+      </div>
+    )}
+  </div>
 )}
               <button
   type="submit"

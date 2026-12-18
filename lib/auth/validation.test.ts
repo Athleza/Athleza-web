@@ -10,4 +10,7 @@ describe("authentication validation", () => {
     expect(validatePassword("long-enough").ok).toBe(true);
   });
   it("does not return raw unknown provider errors", () => expect(safeAuthError("database details")).not.toContain("database"));
+  it("explains duplicate registration cleanly", () => {
+    expect(safeAuthError("User already registered")).toContain("already exists");
+  });
 });

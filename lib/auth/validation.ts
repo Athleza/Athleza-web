@@ -27,6 +27,9 @@ export function safeAuthError(message?: string) {
   const normalized = message?.toLowerCase() ?? "";
   if (normalized.includes("email not confirmed")) return "Confirm your email before signing in.";
   if (normalized.includes("invalid login")) return "Email or password is incorrect.";
+  if (normalized.includes("already registered") || normalized.includes("already exists")) {
+    return "An account with this email already exists. Please log in instead.";
+  }
   if (normalized.includes("rate") || normalized.includes("too many")) return "Too many attempts. Wait a few minutes and try again.";
   return "We could not complete that request. Check your details and try again.";
 }

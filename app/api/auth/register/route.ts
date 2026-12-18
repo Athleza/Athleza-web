@@ -74,7 +74,7 @@ export async function POST(request: Request) {
 
   const baseUrl = process.env.APP_URL || new URL(request.url).origin;
   const supabase = await createServerSupabaseClient();
-  const { error } = await supabase.auth.signUp({
+  const { data, error } = await supabase.auth.signUp({
     email: email.value,
     password: password.value,
     options: {
@@ -87,7 +87,32 @@ export async function POST(request: Request) {
     },
   });
   if (error) {
-    return NextResponse.json({ error: safeAuthError(error.message) }, { status: 400 });
+    const normalized = error.message?.toLowerCase() ?? "";
+    const isExistingAccount =
+      error.code === "user_already_exists"
+      || normalized.includes("already registered")
+      || normalized.includes("already exists");
+    return NextResponse.json(
+      isExistingAccount
+        ? {
+            error: "An account with this email already exists. Please log in instead.",
+            code: "ACCOUNT_EXISTS",
+          }
+        : { error: safeAuthError(error.message) },
+      { status: isExistingAccount ? 409 : 400 },
+    );
+  }
+
+  // Supabase Auth returns a user with an empty identities array when email
+  // confirmation is enabled and the email already belongs to an account.
+  if (Array.isArray(data.user?.identities) && data.user.identities.length === 0) {
+    return NextResponse.json(
+      {
+        error: "An account with this email already exists. Please log in instead.",
+        code: "ACCOUNT_EXISTS",
+      },
+      { status: 409 },
+    );
   }
 
   return NextResponse.json({ created: true }, { status: 201 });

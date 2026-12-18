@@ -12,8 +12,7 @@ import { useRouter } from "next/navigation";
 
 import { useAuth } from "@/hooks/use-auth";
 import { APP_NAME } from "@/lib/site-config";
-import Cropper from "react-easy-crop";
-import type { Area, Point } from "react-easy-crop";
+import { AvatarEditorModal } from "@/components/profile/avatar-editor-modal";
 
 const languageOptions = [
   "English",
@@ -44,59 +43,8 @@ const lookingForOptions = [
   "Dating",
 ];
 
-async function createCroppedImage(
-  imageSource: string,
-  cropPixels: Area
-): Promise<File> {
-  const image = new window.Image();
-  image.src = imageSource;
-
-  await new Promise<void>((resolve, reject) => {
-    image.onload = () => resolve();
-    image.onerror = () =>
-      reject(new Error("The selected image could not be loaded."));
-  });
-
-  const canvas = document.createElement("canvas");
-  const context = canvas.getContext("2d");
-
-  if (!context) {
-    throw new Error("Image editing is not supported.");
-  }
-
-  canvas.width = 600;
-  canvas.height = 600;
-
-  context.drawImage(
-    image,
-    cropPixels.x,
-    cropPixels.y,
-    cropPixels.width,
-    cropPixels.height,
-    0,
-    0,
-    600,
-    600
-  );
-
-  const blob = await new Promise<Blob>((resolve, reject) => {
-    canvas.toBlob(
-      (result) => {
-        if (result) {
-          resolve(result);
-        } else {
-          reject(new Error("The edited image could not be created."));
-        }
-      },
-      "image/jpeg",
-      0.9
-    );
-  });
-
-  return new File([blob], "avatar.jpg", {
-    type: "image/jpeg",
-  });
-}
+const MAX_AVATAR_INPUT_BYTES = 25 * 1024 * 1024;
+const MAX_AVATAR_UPLOAD_BYTES = 15 * 1024 * 1024;
 
 function avatarObjectPath(value: string | null) {
   if (!value) return null;
@@ -132,16 +80,6 @@ export default function ProfilePage() {
   const [isRemovingAvatar, setIsRemovingAvatar] = useState(false);
   const [cropImageUrl, setCropImageUrl] =
     useState<string | null>(null);
-
-  const [crop, setCrop] = useState<Point>({
-    x: 0,
-    y: 0,
-  });
-
-  const [zoom, setZoom] = useState(1);
-
-  const [croppedAreaPixels, setCroppedAreaPixels] =
-    useState<Area | null>(null);
 
   const [birthDate, setBirthDate] = useState<string | null>(null);
 
@@ -237,22 +175,23 @@ export default function ProfilePage() {
       return;
     }
 
-    if (!file.type.startsWith("image/")) {
+    if (
+      !file.type.startsWith("image/")
+      && !/\.(jpe?g|png|webp|heic|heif)$/i.test(file.name)
+    ) {
       setMessage("Please select an image file.");
       return;
     }
 
-    if (file.size > 5 * 1024 * 1024) {
-      setMessage("Profile photo must be smaller than 5 MB.");
+    if (file.size > MAX_AVATAR_INPUT_BYTES) {
+      setMessage("Selected photo must be smaller than 25 MB.");
       return;
     }
 
+    setMessage("");
     const objectUrl = URL.createObjectURL(file);
 
     setCropImageUrl(objectUrl);
-    setCrop({ x: 0, y: 0 });
-    setZoom(1);
-    setCroppedAreaPixels(null);
 
     event.target.value = "";
   }
@@ -268,8 +207,8 @@ export default function ProfilePage() {
       return false;
     }
 
-    if (file.size > 5 * 1024 * 1024) {
-      setMessage("Profile photo must be smaller than 5 MB.");
+    if (file.size > MAX_AVATAR_UPLOAD_BYTES) {
+      setMessage("Edited profile photo must be smaller than 15 MB.");
       return false;
     }
 
@@ -384,7 +323,7 @@ export default function ProfilePage() {
       }
 
       setAvatarUrl(null);
-      setMessage("Profile photo removed.");
+      setMessage("Profile photo removed successfully.");
       router.refresh();
 
       if (previousPath) {
@@ -570,14 +509,14 @@ export default function ProfilePage() {
                 <input
                   id="avatar"
                   type="file"
-                  accept="image/jpeg,image/png,image/webp"
+                  accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
                   onChange={handleAvatarSelect}
                   disabled={isUploadingAvatar || isRemovingAvatar}
                   className="hidden"
                 />
 
                 <p className="mt-3 text-sm text-slate-500">
-                  JPG, PNG or WebP. Maximum size: 5 MB.
+                  JPG, PNG, WebP or HEIC up to 25 MB. Crop, rotate, and adjust before saving.
                 </p>
               </div>
             </div>
@@ -843,99 +782,16 @@ export default function ProfilePage() {
         </form>
       </section>
       {cropImageUrl && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
-          <div className="w-full max-w-xl rounded-3xl border border-white/10 bg-slate-950 p-5 shadow-2xl">            <h2 className="text-xl font-semibold">
-            Edit profile photo
-          </h2>
-
-            <div className="relative mt-5 h-[320px] overflow-hidden rounded-2xl bg-black">
-              <Cropper
-                image={cropImageUrl}
-                crop={crop}
-                zoom={zoom}
-                aspect={1}
-                cropShape="round"
-                showGrid={false}
-                onCropChange={setCrop}
-                onZoomChange={setZoom}
-                onCropComplete={(_, croppedPixels) =>
-                  setCroppedAreaPixels(croppedPixels)
-                }
-              />
-            </div>
-
-            <div className="mt-5 space-y-4">
-              <div>
-                <label className="mb-2 block text-sm text-slate-300">
-                  Zoom
-                </label>
-
-                <input
-                  type="range"
-                  min={1}
-                  max={3}
-                  step={0.1}
-                  value={zoom}
-                  onChange={(event) =>
-                    setZoom(Number(event.target.value))
-                  }
-                  className="w-full"
-                />
-              </div>
-            </div>
-
-            <div className="mt-6 grid grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={() => {
-                  setCropImageUrl(null);
-                }}
-                className="rounded-xl border border-white/10 px-5 py-3 font-medium text-slate-300 transition hover:bg-white/5"
-              >
-                Cancel
-              </button>
-
-              <button
-                type="button"
-                disabled={isUploadingAvatar}
-                onClick={async () => {
-                  if (!croppedAreaPixels) {
-                    setMessage("Please adjust the photo first.");
-                    return;
-                  }
-
-                  try {
-                    const croppedFile = await createCroppedImage(
-                      cropImageUrl,
-                      croppedAreaPixels
-                    );
-
-                    const saved = await uploadAvatarFile(croppedFile);
-                    if (saved) setCropImageUrl(null);
-                  } catch (error) {
-                    console.error(error);
-                    setMessage("The edited image could not be saved.");
-                  }
-                }}
-                className="rounded-xl bg-lime-400 px-5 py-3 font-semibold text-slate-950 transition hover:bg-lime-300 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {isUploadingAvatar ? "Uploading..." : "Save photo"}
-              </button>
-            </div>
-            {message && (
-              <p
-                role={message.includes("successfully") ? "status" : "alert"}
-                className={`mt-3 rounded-xl px-4 py-3 text-sm ${
-                  message.includes("successfully")
-                    ? "bg-lime-400/10 text-lime-300"
-                    : "bg-red-500/10 text-red-300"
-                }`}
-              >
-                {message}
-              </p>
-            )}
-          </div>
-        </div>
+        <AvatarEditorModal
+          imageSource={cropImageUrl}
+          isUploading={isUploadingAvatar}
+          statusMessage={message}
+          onCancel={() => setCropImageUrl(null)}
+          onSave={async (editedFile) => {
+            const saved = await uploadAvatarFile(editedFile);
+            if (saved) setCropImageUrl(null);
+          }}
+        />
       )}
     </main>
   );
