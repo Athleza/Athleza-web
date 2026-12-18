@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type { PostgrestError } from "@supabase/supabase-js";
 
 import type { PlayerCardData } from "@/components/PlayerCard";
+import { approximateDistanceKm, resolveApproximateGeoPoint } from "@/lib/geo/cities";
 import { requestId, serverLog } from "@/lib/observability/logger";
 import { rejectIfSuspended } from "@/lib/safety/suspended";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
@@ -11,6 +12,10 @@ const DISCOVER_MAX_LIMIT = 50;
 type CurrentProfile = {
   languages: string[] | null;
   looking_for: string[] | null;
+  city_name: string | null;
+  country_name: string | null;
+  latitude: number | null;
+  longitude: number | null;
 };
 
 type DiscoverProfile = {
@@ -23,6 +28,9 @@ type DiscoverProfile = {
   country_name: string | null;
   languages: string[] | null;
   looking_for: string[] | null;
+  ready_this_week?: boolean | null;
+  approx_latitude?: number | null;
+  approx_longitude?: number | null;
 };
 
 type DiscoverSport = {
@@ -50,6 +58,13 @@ const DISCOVER_PROFILE_COLUMNS = `
   country_name,
   languages,
   looking_for
+`;
+
+const DISCOVER_PROFILE_COLUMNS_V2 = `
+  ${DISCOVER_PROFILE_COLUMNS},
+  ready_this_week,
+  approx_latitude,
+  approx_longitude
 `;
 
 function logFailure(
@@ -146,6 +161,16 @@ function buildPlayers(
   const myLanguages = new Set(currentProfile?.languages ?? []);
   const myGoals = new Set(currentProfile?.looking_for ?? []);
 
+  const myOrigin = currentProfile
+    ? resolveApproximateGeoPoint({
+        city: currentProfile.city_name,
+        country: currentProfile.country_name,
+        approxLatitude: currentProfile.latitude,
+        approxLongitude: currentProfile.longitude,
+        seed: "self",
+      })
+    : null;
+
   return profiles.map((profile) => {
     const playerSports = (sportsByUser.get(profile.id) ?? []).map((sport) => ({
       name: sport.sport_name,
@@ -176,6 +201,16 @@ function buildPlayers(
       matchReasons.push("You may still be a good sports match");
     }
 
+    const targetPoint = resolveApproximateGeoPoint({
+      city: profile.city_name,
+      country: profile.country_name,
+      approxLatitude: profile.approx_latitude,
+      approxLongitude: profile.approx_longitude,
+      seed: profile.id,
+    });
+    const distanceKm =
+      myOrigin && targetPoint ? approximateDistanceKm(myOrigin, targetPoint) : undefined;
+
     return {
       id: profile.id,
       displayName: profile.display_name || "Unknown",
@@ -183,11 +218,14 @@ function buildPlayers(
       age: profile.age ?? undefined,
       city: profile.city_name || "",
       country: profile.country_name || "",
-      distanceKm: undefined,
+      distanceKm,
       bio: profile.bio || "",
       sports: playerSports,
       languages: profile.languages || [],
       lookingFor: profile.looking_for || [],
+      readyThisWeek: Boolean(profile.ready_this_week),
+      approxLatitude: targetPoint?.lat,
+      approxLongitude: targetPoint?.lng,
       availabilityLabel: "",
       matchPercentage: calculateMatchPercentage(
         sharedSports.length,
@@ -243,11 +281,11 @@ export async function GET(request: Request) {
     ? Math.max(Math.trunc(requestedOffset), 0)
     : 0;
 
-  const [currentProfileResult, currentSportsResult, eligibilityResult, profilesResult] =
+  const [currentProfileResult, currentSportsResult, eligibilityResult, profilesResultV2] =
     await Promise.all([
       supabase
         .from("profiles")
-        .select("languages, looking_for")
+        .select("languages, looking_for, city_name, country_name, latitude, longitude")
         .eq("id", user.id)
         .maybeSingle<CurrentProfile>(),
       supabase
@@ -257,11 +295,29 @@ export async function GET(request: Request) {
       supabase.rpc("list_eligible_connection_profile_ids"),
       supabase
         .from("public_profiles")
-        .select(DISCOVER_PROFILE_COLUMNS)
+        .select(DISCOVER_PROFILE_COLUMNS_V2)
         .neq("id", user.id)
         .order("id", { ascending: true })
         .range(offset, offset + limit),
     ]);
+
+  let profilesResult: { data: DiscoverProfile[]; error: PostgrestError | null } = {
+    data: (profilesResultV2.data ?? []) as DiscoverProfile[],
+    error: profilesResultV2.error,
+  };
+
+  if (profilesResult.error?.code === "42703") {
+    const fallbackProfiles = await supabase
+      .from("public_profiles")
+      .select(DISCOVER_PROFILE_COLUMNS)
+      .neq("id", user.id)
+      .order("id", { ascending: true })
+      .range(offset, offset + limit);
+    profilesResult = {
+      data: (fallbackProfiles.data ?? []) as DiscoverProfile[],
+      error: fallbackProfiles.error,
+    };
+  }
 
   if (currentProfileResult.error) {
     return errorResponse(

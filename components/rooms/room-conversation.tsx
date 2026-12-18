@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Check, CheckCheck, LoaderCircle, RefreshCw, Send } from "lucide-react";
+import { ArrowLeft, CalendarPlus, Check, CheckCheck, LoaderCircle, RefreshCw, Send } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { InlineError } from "@/components/ui/inline-error";
 import { Textarea } from "@/components/ui/textarea";
 import { ReportDialog } from "@/components/safety/report-dialog";
+import { SessionsPanel } from "@/components/sessions/sessions-panel";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { useAuth } from "@/hooks/use-auth";
 import {
@@ -74,6 +75,7 @@ export function RoomConversation() {
   const [readError, setReadError] = useState("");
   const [composerError, setComposerError] = useState("");
   const [isSending, setIsSending] = useState(false);
+  const [showSessions, setShowSessions] = useState(false);
   const viewportRef = useRef<HTMLDivElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const initialScrollRef = useRef(false);
@@ -396,7 +398,7 @@ export function RoomConversation() {
   }
 
   const name = participant?.display_name ?? MEMBER_FALLBACK_NAME;
-  const { messages: i18nMessages, details, format } = useI18n();
+  const { messages: i18nMessages, details, engagement, format } = useI18n();
   const rf = details.roomsFull;
   if (isLoading || isAuthLoading) {
     return <main className="grid min-h-[70svh] place-items-center text-muted-foreground"><LoaderCircle className="size-5 animate-spin" />{rf.loadingConversation}</main>;
@@ -409,17 +411,45 @@ export function RoomConversation() {
     <main className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-transparent">
       <section className="mx-auto flex h-full min-h-0 w-full max-w-5xl flex-1 sm:px-4 sm:py-4 lg:px-6">
         <div className="flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden border-white/10 bg-slate-950/90 sm:rounded-3xl sm:border sm:bg-surface/80">
-          <header className="flex shrink-0 items-center gap-3 border-b border-white/10 px-3 py-3 backdrop-blur-xl sm:px-5">
-            <Button nativeButton={false} render={<Link href="/rooms" />} variant="ghost" size="icon" aria-label={rf.backToRooms}><ArrowLeft className="rtl:rotate-180" /></Button>
-            <Avatar size="lg" className="size-11 bg-white/8">
-              {participant?.avatar_url && <AvatarImage src={participant.avatar_url} alt="" />}
-              <AvatarFallback className="font-semibold text-lime-300">{name.charAt(0).toUpperCase()}</AvatarFallback>
-            </Avatar>
-            <div className="min-w-0">
-              <Link href={participant ? `/players/${participant.id}` : "/rooms"} className="truncate font-semibold hover:text-lime-300">{name}</Link>
-              {(participant?.city_name || participant?.country_name) && <p className="truncate text-xs text-muted-foreground">{[participant.city_name, participant.country_name].filter(Boolean).join(", ")}</p>}
+          <header className="flex shrink-0 items-center justify-between gap-3 border-b border-white/10 px-3 py-3 backdrop-blur-xl sm:px-5">
+            <div className="flex min-w-0 items-center gap-3">
+              <Button nativeButton={false} render={<Link href="/rooms" />} variant="ghost" size="icon" aria-label={rf.backToRooms}><ArrowLeft className="rtl:rotate-180" /></Button>
+              <Avatar size="lg" className="size-11 bg-white/8">
+                {participant?.avatar_url && <AvatarImage src={participant.avatar_url} alt="" />}
+                <AvatarFallback className="font-semibold text-lime-300">{name.charAt(0).toUpperCase()}</AvatarFallback>
+              </Avatar>
+              <div className="min-w-0">
+                <Link href={participant ? `/players/${participant.id}` : "/rooms"} className="truncate font-semibold hover:text-lime-300">{name}</Link>
+                {(participant?.city_name || participant?.country_name) && <p className="truncate text-xs text-muted-foreground">{[participant.city_name, participant.country_name].filter(Boolean).join(", ")}</p>}
+              </div>
             </div>
+            <Button
+              type="button"
+              size="sm"
+              variant={showSessions ? "default" : "outline"}
+              onClick={() => setShowSessions((current) => !current)}
+            >
+              <CalendarPlus className="size-4" aria-hidden="true" />
+              <span className="hidden sm:inline">{engagement.sessions.tabLabel}</span>
+            </Button>
           </header>
+
+          {showSessions && user && (
+            <div className="max-h-96 shrink-0 overflow-y-auto border-b border-white/10 bg-slate-950/75 p-3 sm:p-4">
+              <SessionsPanel
+                supabase={supabase}
+                userId={user.id}
+                compact
+                scope={{
+                  kind: "conversation",
+                  conversationId,
+                  partnerName: name,
+                  canParticipate: true,
+                  sharePath: `/rooms/${conversationId}`,
+                }}
+              />
+            </div>
+          )}
 
           <div
             ref={viewportRef}

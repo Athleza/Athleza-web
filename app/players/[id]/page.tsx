@@ -19,6 +19,7 @@ import {
   translateSportName,
   translateTimePeriod,
 } from "@/lib/i18n";
+import type { AthleteTrustSummary, KudoBadge } from "@/lib/sessions/types";
 import { safeStorageImageUrl } from "@/lib/supabase/storage-url";
 
 type ProfileRow = {
@@ -31,6 +32,7 @@ type ProfileRow = {
   country_name: string | null;
   languages: string[] | null;
   looking_for: string[] | null;
+  ready_this_week?: boolean | null;
 };
 
 type SportRow = {
@@ -100,9 +102,10 @@ export default function PublicPlayerPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const { supabase, user, isAuthLoading } = useAuth();
-  const { locale, details } = useI18n();
+  const { locale, details, engagement, format } = useI18n();
   const tp = details.players;
   const pf = details.profileFull;
+  const tr = engagement.trust;
   const localizedDayNames: Record<number, string> = {
     0: pf.sun,
     1: pf.mon,
@@ -119,6 +122,8 @@ export default function PublicPlayerPage() {
   const [profile, setProfile] = useState<ProfileRow | null>(null);
   const [sports, setSports] = useState<SportRow[]>([]);
   const [availability, setAvailability] = useState<AvailabilityRow[]>([]);
+  const [trustSummary, setTrustSummary] = useState<AthleteTrustSummary | null>(null);
+  const [busyBadge, setBusyBadge] = useState<KudoBadge | null>(null);
 
   const [message, setMessage] = useState("");
   const [isLoading, setIsLoading] = useState(true);
@@ -234,8 +239,29 @@ export default function PublicPlayerPage() {
             country_name: profileData.country_name,
             languages: profileData.languages,
             looking_for: profileData.looking_for,
+            ready_this_week: false,
           }
         : profileData as ProfileRow;
+
+      if (!isOwnProfile) {
+        const { data: readyCheck } = await supabase
+          .from("public_profiles")
+          .select("ready_this_week")
+          .eq("id", playerId)
+          .maybeSingle();
+        if (readyCheck && "ready_this_week" in readyCheck) {
+          profileWithAge.ready_this_week = Boolean(
+            (readyCheck as { ready_this_week?: boolean | null }).ready_this_week,
+          );
+        }
+      }
+
+      const { data: trustRows } = await supabase.rpc("get_athlete_trust_summary", {
+        target_user_id: playerId,
+      });
+      if (Array.isArray(trustRows) && trustRows[0]) {
+        setTrustSummary(trustRows[0] as AthleteTrustSummary);
+      }
 
       const { data: sportsData, error: sportsError } =
         await supabase
@@ -478,6 +504,13 @@ export default function PublicPlayerPage() {
                   {displayName}
                   {typeof age === "number" ? `, ${age}` : ""}
                 </h1>
+
+                {profile.ready_this_week && (
+                  <p className="mt-3 inline-flex items-center gap-2 rounded-full border border-lime-400/35 bg-lime-400/10 px-3 py-1 text-xs font-medium text-lime-300">
+                    <span className="size-2 animate-pulse rounded-full bg-lime-400" />
+                    <span>{tr.readyBadge}</span>
+                  </p>
+                )}
 
                 {(profile.city_name || profile.country_name) && (
                   <p className="mt-3 text-slate-400">
@@ -730,6 +763,96 @@ export default function PublicPlayerPage() {
                     </p>
                   )}
                 </section>
+
+                {trustSummary && (
+                  <section className="rounded-2xl border border-white/10 bg-slate-950/60 p-5">
+                    <h2 className="font-semibold text-white">{tr.kudosTitle}</h2>
+                    <p className="mt-1 text-xs text-slate-400">{tr.kudosSubtitle}</p>
+
+                    <div className="mt-4 grid grid-cols-2 gap-2 text-center">
+                      <div className="rounded-xl bg-white/5 p-3">
+                        <p className="text-lg font-bold text-lime-300">
+                          {trustSummary.sessions_attended}
+                        </p>
+                        <p className="text-[11px] text-slate-400">
+                          {format(tr.sessionsAttended, {
+                            count: trustSummary.sessions_attended,
+                          })}
+                        </p>
+                      </div>
+                      <div className="rounded-xl bg-white/5 p-3">
+                        <p className="text-lg font-bold text-lime-300">
+                          {trustSummary.total_kudos}
+                        </p>
+                        <p className="text-[11px] text-slate-400">
+                          {format(tr.kudosTotal, {
+                            count: trustSummary.total_kudos,
+                          })}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="mt-4 space-y-2">
+                      {(
+                        [
+                          ["on_time", trustSummary.on_time_count],
+                          ["great_energy", trustSummary.great_energy_count],
+                          ["welcoming", trustSummary.welcoming_count],
+                          ["team_player", trustSummary.team_player_count],
+                        ] as const
+                      ).map(([badgeKey, count]) => {
+                        const given = trustSummary.viewer_badges.includes(badgeKey);
+                        const canClick =
+                          !isOwnProfile &&
+                          trustSummary.can_endorse &&
+                          busyBadge === null;
+                        return (
+                          <button
+                            key={badgeKey}
+                            type="button"
+                            disabled={!canClick}
+                            onClick={async () => {
+                              setBusyBadge(badgeKey);
+                              const { error: kudoError } = await supabase.rpc(
+                                "toggle_athlete_kudo",
+                                {
+                                  target_user_id: playerId,
+                                  badge_name: badgeKey,
+                                },
+                              );
+                              if (!kudoError) {
+                                const { data: updatedRows } = await supabase.rpc(
+                                  "get_athlete_trust_summary",
+                                  { target_user_id: playerId },
+                                );
+                                if (Array.isArray(updatedRows) && updatedRows[0]) {
+                                  setTrustSummary(updatedRows[0] as AthleteTrustSummary);
+                                }
+                              }
+                              setBusyBadge(null);
+                            }}
+                            className={`flex w-full items-center justify-between rounded-xl border px-3 py-2 text-start text-xs transition ${
+                              given
+                                ? "border-lime-400 bg-lime-400/15 text-lime-200"
+                                : "border-white/10 bg-white/3 text-slate-300"
+                            } ${canClick ? "hover:border-lime-400/50" : "cursor-default"}`}
+                          >
+                            <span>{tr[badgeKey]}</span>
+                            <span className="rounded-full bg-white/10 px-2 py-0.5 font-semibold">
+                              {count}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    {!isOwnProfile && !trustSummary.can_endorse && (
+                      <p className="mt-3 text-[11px] text-slate-500">
+                        {tr.kudosEligibility}
+                      </p>
+                    )}
+                  </section>
+                )}
 
                 {!isOwnProfile && (
                   <section className="rounded-2xl border border-white/10 bg-slate-950/60 p-5">

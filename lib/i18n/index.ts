@@ -34,6 +34,7 @@ const DICTIONARIES: Record<Locale, Messages> = {
 
 export type { Messages };
 export { getDetailsMessages, type DetailsMessages } from "./details";
+export { getEngagementMessages, type EngagementMessages } from "./engagement";
 export {
   getCatalog,
   getSortedSports,

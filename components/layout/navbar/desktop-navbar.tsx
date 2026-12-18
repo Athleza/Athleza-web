@@ -6,17 +6,26 @@ import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 import { BrandLink } from "@/components/layout/navbar/brand-link";
 import { APP_NAME } from "@/lib/site-config";
 import { MessagesButton } from "@/components/layout/navbar/messages-button";
+import { NotificationsButton } from "@/components/layout/navbar/notifications-button";
 import { NavLinks } from "@/components/layout/navbar/nav-links";
 import type { NavigationItem } from "@/components/layout/navbar/navigation-items";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { Button } from "@/components/ui/button";
 import { Surface } from "@/components/ui/surface";
+import type { BrowserAlertPermission } from "@/hooks/use-notifications";
+import type { AppNotification } from "@/lib/sessions/types";
 
 type DesktopNavbarProps = {
   items: readonly NavigationItem[];
   pathname: string;
   pendingRequestsCount: number;
   unreadCount: number;
+  notifications: AppNotification[];
+  unreadNotificationsCount: number;
+  browserPermission: BrowserAlertPermission;
+  browserAlertsEnabled: boolean;
+  onEnableBrowserAlerts: () => Promise<void>;
+  onMarkNotificationRead: (id?: string) => Promise<void>;
   showLogout: boolean;
   onLogout: () => void;
 };
@@ -32,6 +41,14 @@ export function DesktopNavbar(props: DesktopNavbarProps) {
       </Surface>
       <div className="flex items-center gap-1.5 justify-self-end">
         <LanguageSwitcher compact />
+        <NotificationsButton
+          notifications={props.notifications}
+          unreadCount={props.unreadNotificationsCount}
+          browserPermission={props.browserPermission}
+          browserAlertsEnabled={props.browserAlertsEnabled}
+          onEnableBrowserAlerts={props.onEnableBrowserAlerts}
+          onMarkRead={props.onMarkNotificationRead}
+        />
         <MessagesButton unreadCount={props.unreadCount} />
         {props.showLogout && (
           <Button

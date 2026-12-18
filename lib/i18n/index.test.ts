@@ -5,6 +5,7 @@ import {
   formatMessage,
   getCatalog,
   getDetailsMessages,
+  getEngagementMessages,
   getMessages,
   LOCALE_METADATA,
   normalizeLocale,
@@ -20,6 +21,8 @@ describe("i18n configuration and dictionaries", () => {
     const baseDetailSections = Object.keys(baseDetails) as Array<keyof typeof baseDetails>;
     const baseCatalog = getCatalog("en");
     const baseCatalogSections = Object.keys(baseCatalog) as Array<keyof typeof baseCatalog>;
+    const baseEngagement = getEngagementMessages("en");
+    const baseEngagementSections = Object.keys(baseEngagement) as Array<keyof typeof baseEngagement>;
 
     for (const locale of SUPPORTED_LOCALES) {
       const dict = getMessages(locale);
@@ -38,6 +41,12 @@ describe("i18n configuration and dictionaries", () => {
       expect(Object.keys(catalog)).toEqual(baseCatalogSections);
       for (const section of baseCatalogSections) {
         expect(Object.keys(catalog[section])).toEqual(Object.keys(baseCatalog[section]));
+      }
+
+      const engagement = getEngagementMessages(locale);
+      expect(Object.keys(engagement)).toEqual(baseEngagementSections);
+      for (const section of baseEngagementSections) {
+        expect(Object.keys(engagement[section])).toEqual(Object.keys(baseEngagement[section]));
       }
 
       for (const sport of allSports) {

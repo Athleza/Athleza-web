@@ -7,6 +7,7 @@ import { DesktopNavbar } from "@/components/layout/navbar/desktop-navbar";
 import { MobileNavbar } from "@/components/layout/navbar/mobile-navbar";
 import { navigationItems } from "@/components/layout/navbar/navigation-items";
 import { useAuth } from "@/hooks/use-auth";
+import { useNotifications } from "@/hooks/use-notifications";
 import { useUnreadMessageCount } from "@/hooks/use-unread-message-count";
 
 type AppNavbarProps = {
@@ -23,6 +24,14 @@ export default function AppNavbar({ showLogout = true }: AppNavbarProps) {
     user?.id ?? null,
     pathname,
   );
+  const {
+    notifications,
+    unreadCount: unreadNotificationsCount,
+    markAsRead,
+    browserPermission,
+    browserAlertsEnabled,
+    enableBrowserAlerts,
+  } = useNotifications(supabase, user?.id ?? null);
 
   useEffect(() => {
     let ignore = false;
@@ -71,6 +80,12 @@ export default function AppNavbar({ showLogout = true }: AppNavbarProps) {
         pathname={pathname}
         pendingRequestsCount={pendingRequestsCount}
         unreadCount={unreadCount}
+        notifications={notifications}
+        unreadNotificationsCount={unreadNotificationsCount}
+        browserPermission={browserPermission}
+        browserAlertsEnabled={browserAlertsEnabled}
+        onEnableBrowserAlerts={enableBrowserAlerts}
+        onMarkNotificationRead={markAsRead}
         showLogout={showLogout}
         onLogout={handleLogout}
       />
@@ -79,6 +94,12 @@ export default function AppNavbar({ showLogout = true }: AppNavbarProps) {
         pathname={pathname}
         pendingRequestsCount={pendingRequestsCount}
         unreadCount={unreadCount}
+        notifications={notifications}
+        unreadNotificationsCount={unreadNotificationsCount}
+        browserPermission={browserPermission}
+        browserAlertsEnabled={browserAlertsEnabled}
+        onEnableBrowserAlerts={enableBrowserAlerts}
+        onMarkNotificationRead={markAsRead}
         showLogout={showLogout}
         onLogout={handleLogout}
       />

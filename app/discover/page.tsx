@@ -2,17 +2,24 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
+import { LayoutGrid, Map as MapIcon } from "lucide-react";
+
+import {
+  PrivacyZoneMap,
+  type PrivacyMapMarker,
+} from "@/components/map/privacy-zone-map";
 import PlayerCard, {
   type PlayerCardData,
 } from "@/components/PlayerCard";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { useAuth } from "@/hooks/use-auth";
+import { resolveApproximateGeoPoint } from "@/lib/geo/cities";
 import { getSortedSports, translateSportName } from "@/lib/i18n";
 
 export default function DiscoverPage() {
   const router = useRouter();
   const { user, isAuthLoading } = useAuth();
-  const { locale, messages } = useI18n();
+  const { locale, messages, engagement } = useI18n();
   const t = messages.discover;
   const [players, setPlayers] = useState<PlayerCardData[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -20,6 +27,8 @@ export default function DiscoverPage() {
   const [search, setSearch] = useState("");
   const [sportFilter, setSportFilter] = useState("all");
   const [ageFilter, setAgeFilter] = useState("all");
+  const [readyOnly, setReadyOnly] = useState(false);
+  const [viewMode, setViewMode] = useState<"list" | "map">("list");
   const [cityFilter, setCityFilter] = useState("");
   const [countryFilter, setCountryFilter] = useState("");
   const requestGeneration = useRef(0);
@@ -165,25 +174,94 @@ export default function DiscoverPage() {
         (ageFilter === "41+" && age >= 41)
       ));
 
-      return matchesSearch && matchesSport && matchesCity && matchesCountry && matchesAge;
+      const matchesReady = !readyOnly || Boolean(player.readyThisWeek);
+
+      return (
+        matchesSearch &&
+        matchesSport &&
+        matchesCity &&
+        matchesCountry &&
+        matchesAge &&
+        matchesReady
+      );
     });
-  }, [ageFilter, cityFilter, countryFilter, locale, players, search, sportFilter]);
+  }, [ageFilter, cityFilter, countryFilter, locale, players, readyOnly, search, sportFilter]);
+
+  const mapMarkers = useMemo<PrivacyMapMarker[]>(() => {
+    return filteredPlayers.flatMap((player) => {
+      const point = resolveApproximateGeoPoint({
+        city: player.city,
+        country: player.country,
+        approxLatitude: player.approxLatitude,
+        approxLongitude: player.approxLongitude,
+        seed: player.id,
+      });
+      if (!point) return [];
+      const primarySport =
+        player.sports.find((item) => item.isPrimary)?.name ??
+        player.sports[0]?.name;
+      return [
+        {
+          id: player.id,
+          title: player.displayName,
+          subtitle: [player.city, player.country].filter(Boolean).join(", "),
+          sport: primarySport,
+          badge: player.readyThisWeek
+            ? engagement.trust.readyBadge
+            : undefined,
+          lat: point.lat,
+          lng: point.lng,
+          href: `/players/${player.id}`,
+          actionLabel: engagement.map.viewProfile,
+        },
+      ];
+    });
+  }, [engagement.map.viewProfile, engagement.trust.readyBadge, filteredPlayers]);
 
   return (
       <main className="min-h-screen bg-transparent text-white">
       <section className="mx-auto max-w-7xl px-6 py-14">
-        <div>
-          <p className="text-sm font-semibold uppercase tracking-[0.25em] text-lime-400">
-            {t.eyebrow}
-          </p>
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="text-sm font-semibold uppercase tracking-[0.25em] text-lime-400">
+              {t.eyebrow}
+            </p>
 
-          <h1 className="mt-4 text-4xl font-bold">
-            {t.title}
-          </h1>
+            <h1 className="mt-4 text-4xl font-bold">
+              {t.title}
+            </h1>
 
-          <p className="mt-4 max-w-2xl text-slate-400">
-            {t.subtitle}
-          </p>
+            <p className="mt-4 max-w-2xl text-slate-400">
+              {t.subtitle}
+            </p>
+          </div>
+
+          <div className="inline-flex shrink-0 rounded-xl border border-white/10 bg-white/5 p-1">
+            <button
+              type="button"
+              onClick={() => setViewMode("list")}
+              className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition ${
+                viewMode === "list"
+                  ? "bg-lime-400 text-slate-950"
+                  : "text-slate-300 hover:text-white"
+              }`}
+            >
+              <LayoutGrid className="size-4" aria-hidden="true" />
+              <span>{engagement.map.listView}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("map")}
+              className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition ${
+                viewMode === "map"
+                  ? "bg-lime-400 text-slate-950"
+                  : "text-slate-300 hover:text-white"
+              }`}
+            >
+              <MapIcon className="size-4" aria-hidden="true" />
+              <span>{engagement.map.mapView}</span>
+            </button>
+          </div>
         </div>
 
         <div className="mt-10 rounded-3xl border border-white/10 bg-white/5 p-5">
@@ -234,6 +312,18 @@ export default function DiscoverPage() {
               <option value="31-40">31–40</option>
               <option value="41+">41+</option>
             </select>
+
+            <button
+              type="button"
+              onClick={() => setReadyOnly((current) => !current)}
+              className={`rounded-xl border px-4 py-3 text-sm font-medium transition ${
+                readyOnly
+                  ? "border-lime-400 bg-lime-400/15 text-lime-300"
+                  : "border-white/10 bg-slate-900 text-slate-300 hover:border-white/30"
+              }`}
+            >
+              {readyOnly ? `✓ ${engagement.trust.readyFilterOnly}` : engagement.trust.readyFilterOnly}
+            </button>
           </div>
         </div>
 
@@ -274,6 +364,10 @@ export default function DiscoverPage() {
                 {t.emptyDesc}
               </p>
             </div>
+         ) : viewMode === "map" ? (
+           <div className="mt-6">
+             <PrivacyZoneMap markers={mapMarkers} />
+           </div>
          ) : (
            <div className="mt-6 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
              {filteredPlayers.map((player) => (

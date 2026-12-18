@@ -9,6 +9,7 @@ import {
   formatMessage,
   getCatalog,
   getDetailsMessages,
+  getEngagementMessages,
   getMessages,
   isSupportedLocale,
   LOCALE_COOKIE_NAME,
@@ -16,6 +17,7 @@ import {
   LOCALE_STORAGE_KEY,
   type CatalogDictionary,
   type DetailsMessages,
+  type EngagementMessages,
   type Locale,
   type Messages,
 } from "@/lib/i18n";
@@ -26,6 +28,7 @@ type I18nContextValue = {
   messages: Messages;
   details: DetailsMessages;
   catalog: CatalogDictionary;
+  engagement: EngagementMessages;
   setLocale: (nextLocale: Locale) => void;
   format: (template: string, values?: Record<string, string | number>) => string;
 };
@@ -36,6 +39,7 @@ const defaultContextValue: I18nContextValue = {
   messages: getMessages(DEFAULT_LOCALE),
   details: getDetailsMessages(DEFAULT_LOCALE),
   catalog: getCatalog(DEFAULT_LOCALE),
+  engagement: getEngagementMessages(DEFAULT_LOCALE),
   setLocale: () => {},
   format: formatMessage,
 };
@@ -82,6 +86,7 @@ export function I18nProvider({
       messages: getMessages(locale),
       details: getDetailsMessages(locale),
       catalog: getCatalog(locale),
+      engagement: getEngagementMessages(locale),
       setLocale,
       format: formatMessage,
     }),

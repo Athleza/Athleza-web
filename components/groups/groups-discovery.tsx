@@ -3,10 +3,15 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, Search, ShieldHalf, SlidersHorizontal } from "lucide-react";
+import { LayoutGrid, Map as MapIcon, Plus, Search, ShieldHalf, SlidersHorizontal } from "lucide-react";
 
 import { useI18n } from "@/components/providers/i18n-provider";
 import { useAuth } from "@/hooks/use-auth";
+import {
+  PrivacyZoneMap,
+  type PrivacyMapMarker,
+} from "@/components/map/privacy-zone-map";
+import { resolveApproximateGeoPoint } from "@/lib/geo/cities";
 import { getSortedSports, translateSportName } from "@/lib/i18n";
 import { GroupCard } from "@/components/groups/group-card";
 import { Button } from "@/components/ui/button";
@@ -23,9 +28,10 @@ function GroupsSkeleton() {
 export function GroupsDiscovery({ cleanupWarning = "" }: { cleanupWarning?: string }) {
   const router = useRouter();
   const { supabase, user, isAuthLoading } = useAuth();
-  const { locale, messages, details } = useI18n();
+  const { locale, messages, details, engagement, format } = useI18n();
   const t = messages.groups;
   const gf = details.groupsFull;
+  const [viewMode, setViewMode] = useState<"list" | "map">("list");
   const localizedModes: Array<{ value: GroupListMode; label: string }> = [
     { value: "discover", label: gf.tabDiscover },
     { value: "mine", label: gf.tabMine },
@@ -99,6 +105,30 @@ export function GroupsDiscovery({ cleanupWarning = "" }: { cleanupWarning?: stri
 
   const emptyCopy = useMemo(() => mode === "mine" ? ["No groups yet", "Join a community and it will appear here."] : mode === "pending" ? ["No pending requests", "Requests to private groups will appear here."] : ["No groups match", "Try removing a filter or create the community you want."], [mode]);
 
+  const mapMarkers = useMemo<PrivacyMapMarker[]>(() => {
+    return groups.flatMap((group) => {
+      const point = resolveApproximateGeoPoint({
+        city: group.city,
+        country: group.country,
+        seed: group.id,
+      });
+      if (!point) return [];
+      return [
+        {
+          id: group.id,
+          title: group.name,
+          subtitle: [group.city, group.country].filter(Boolean).join(", "),
+          sport: group.sport,
+          badge: format(gf.membersCount, { count: group.member_count }),
+          lat: point.lat,
+          lng: point.lng,
+          href: `/groups/${group.id}`,
+          actionLabel: engagement.map.viewGroup,
+        },
+      ];
+    });
+  }, [engagement.map.viewGroup, format, gf.membersCount, groups]);
+
   return (
     <main className="min-h-svh bg-transparent">
       <section className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-14">
@@ -108,7 +138,29 @@ export function GroupsDiscovery({ cleanupWarning = "" }: { cleanupWarning?: stri
             <h1 className="mt-3 text-3xl font-bold tracking-tight sm:text-5xl">{t.title}</h1>
             <p className="mt-3 max-w-2xl text-muted-foreground">{t.subtitle}</p>
           </div>
-          <Button nativeButton={false} render={<Link href="/groups/create" />} size="lg"><Plus />{t.createGroup}</Button>
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="inline-flex rounded-xl border border-white/10 bg-white/5 p-1">
+              <Button
+                type="button"
+                size="sm"
+                variant={viewMode === "list" ? "default" : "ghost"}
+                onClick={() => setViewMode("list")}
+              >
+                <LayoutGrid className="size-4" aria-hidden="true" />
+                <span>{engagement.map.listView}</span>
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant={viewMode === "map" ? "default" : "ghost"}
+                onClick={() => setViewMode("map")}
+              >
+                <MapIcon className="size-4" aria-hidden="true" />
+                <span>{engagement.map.mapView}</span>
+              </Button>
+            </div>
+            <Button nativeButton={false} render={<Link href="/groups/create" />} size="lg"><Plus />{t.createGroup}</Button>
+          </div>
         </header>
 
         <div className="mt-9 flex gap-1 overflow-x-auto rounded-2xl border border-white/10 bg-white/5 p-1.5" role="tablist" aria-label="Group views">
@@ -128,7 +180,7 @@ export function GroupsDiscovery({ cleanupWarning = "" }: { cleanupWarning?: stri
 
         <div className="mt-7">
           {cleanupWarning && <div role="status" className="mb-5 rounded-2xl border border-amber-300/25 bg-amber-300/10 px-4 py-3 text-sm text-amber-100">{cleanupWarning}</div>}
-          {error ? <InlineError className="justify-between"><span>{error}</span><Button variant="ghost" size="sm" onClick={() => void loadGroups(true)}>{messages.common.retry}</Button></InlineError> : isLoading ? <GroupsSkeleton /> : groups.length === 0 ? <EmptyState icon={ShieldHalf} title={mode === "discover" ? t.emptyTitle : emptyCopy[0]} description={mode === "discover" ? t.emptyDesc : emptyCopy[1]} action={<Button nativeButton={false} render={<Link href="/groups/create" />}><Plus />{t.createGroup}</Button>} className="rounded-3xl border border-dashed border-white/12 py-16" /> : <>
+          {error ? <InlineError className="justify-between"><span>{error}</span><Button variant="ghost" size="sm" onClick={() => void loadGroups(true)}>{messages.common.retry}</Button></InlineError> : isLoading ? <GroupsSkeleton /> : groups.length === 0 ? <EmptyState icon={ShieldHalf} title={mode === "discover" ? t.emptyTitle : emptyCopy[0]} description={mode === "discover" ? t.emptyDesc : emptyCopy[1]} action={<Button nativeButton={false} render={<Link href="/groups/create" />}><Plus />{t.createGroup}</Button>} className="rounded-3xl border border-dashed border-white/12 py-16" /> : viewMode === "map" ? <PrivacyZoneMap markers={mapMarkers} /> : <>
             <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">{groups.map((group, index) => <GroupCard key={group.id} group={group} supabase={supabase} index={index} onMembershipChange={(membership) => setGroups((current) => current.map((item) => item.id === group.id ? { ...item, viewer_membership: membership, member_count: Math.max(0, item.member_count + (membership?.status === "active" ? 1 : item.viewer_membership?.status === "active" ? -1 : 0)) } : item))} />)}</div>
             {hasMore && <div className="mt-8 text-center"><Button variant="outline" onClick={() => void loadGroups(false)}>{gf.loadMoreGroups}</Button></div>}
           </>}

@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, CalendarDays, FileText, Info, LockKeyhole, MapPin, MessageSquareText, Pencil, ShieldAlert, Trash2, UsersRound } from "lucide-react";
+import { ArrowLeft, CalendarDays, CalendarPlus, FileText, Info, LockKeyhole, MapPin, MessageSquareText, Pencil, ShieldAlert, Trash2, UsersRound } from "lucide-react";
 
 import { useI18n } from "@/components/providers/i18n-provider";
 import { useAuth } from "@/hooks/use-auth";
@@ -15,6 +15,8 @@ import { MembersPanel } from "@/components/groups/members-panel";
 import { PostCard } from "@/components/groups/post-card";
 import { PostComposer } from "@/components/groups/post-composer";
 import { ReportDialog } from "@/components/safety/report-dialog";
+import { SessionsPanel } from "@/components/sessions/sessions-panel";
+import { InviteShareButton } from "@/components/share/invite-share-button";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { InlineError } from "@/components/ui/inline-error";
@@ -22,16 +24,16 @@ import { GROUP_POST_IMAGE_REFRESH_MS, GROUP_POST_IMAGE_SIGNED_URL_TTL_SECONDS, P
 import type { Group, GroupPost, GroupRole, MembershipSummary, ProfileSummary } from "@/lib/groups/types";
 import { groupPostImagePath, relativeTime } from "@/lib/groups/utils";
 import { safeStorageImageUrl } from "@/lib/supabase/storage-url";
-import { MEMBER_FALLBACK_NAME } from "@/lib/site-config";
+import { APP_NAME, MEMBER_FALLBACK_NAME } from "@/lib/site-config";
 
-type DetailTab = "feed" | "about" | "members";
+type DetailTab = "feed" | "sessions" | "about" | "members";
 
 export function GroupDetail() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const searchParams = useSearchParams();
   const { supabase, user, isAuthLoading } = useAuth();
-  const { locale, messages, details, format } = useI18n();
+  const { locale, messages, details, engagement, format } = useI18n();
   const gf = details.groupsFull;
   const [group, setGroup] = useState<Group | null>(null);
   const [membership, setMembership] = useState<MembershipSummary | null>(null);
@@ -243,9 +245,10 @@ export function GroupDetail() {
   }
   const tabs = useMemo(() => [
     { value: "feed" as const, label: gf.feed, icon: MessageSquareText },
+    { value: "sessions" as const, label: engagement.sessions.tabLabel, icon: CalendarPlus },
     { value: "about" as const, label: gf.about, icon: Info },
     { value: "members" as const, label: gf.members, icon: UsersRound },
-  ], [gf.about, gf.feed, gf.members]);
+  ], [engagement.sessions.tabLabel, gf.about, gf.feed, gf.members]);
 
   if (isLoading) return <main className="mx-auto min-h-svh max-w-7xl px-4 py-10 sm:px-6"><div className="h-64 animate-pulse rounded-3xl bg-white/5" /><div className="mx-auto mt-6 h-96 max-w-3xl animate-pulse rounded-3xl bg-white/5" /></main>;
   if (!group) return <main className="grid min-h-[70svh] place-items-center px-4"><EmptyState icon={accessDenied ? LockKeyhole : ShieldAlert} title={accessDenied ? "This group is private" : "Group not found"} description={accessDenied ? "Only active members can view this private group. If you requested access, an admin must approve it first." : "It may have been deleted or the link is no longer valid."} action={<Button nativeButton={false} render={<Link href="/groups" />}><ArrowLeft className="rtl:rotate-180" />{gf.allGroups}</Button>} className="rounded-3xl border border-white/10 px-8" /></main>;
@@ -253,6 +256,16 @@ export function GroupDetail() {
   const privateLocked = group.privacy === "private" && !isActiveMember;
   const coverUrl = safeStorageImageUrl(group.cover_image_url);
   const imageWarning = searchParams.get("imageWarning");
+  const canModerate = viewerRole === "owner" || viewerRole === "admin" || viewerRole === "moderator";
+  const sharePath = group.privacy === "public" ? `/explore` : `/groups/${group.id}`;
+  const shareOrigin = typeof window !== "undefined" ? window.location.origin : "https://spornest.com";
+  const shareUrl = `${shareOrigin}${sharePath}`;
+  const shareText = format(engagement.explore.inviteGroupText, {
+    name: group.name,
+    sport: translateSportName(locale, group.sport),
+    appName: APP_NAME,
+    url: shareUrl,
+  });
   return (
     <main className="min-h-svh bg-transparent pb-16">
       <section className="mx-auto max-w-7xl px-4 pt-5 sm:px-6 sm:pt-8">
@@ -265,7 +278,7 @@ export function GroupDetail() {
           <div className="relative px-5 pb-6 sm:px-8 sm:pb-8">
             <div className="-mt-12 flex flex-col gap-5 sm:-mt-14 sm:flex-row sm:items-end sm:justify-between">
               <div className="flex min-w-0 items-end gap-4"><GroupAvatar name={group.name} url={group.avatar_url} size="xl" /><div className="min-w-0 pb-1"><div className="flex flex-wrap items-center gap-2"><span className="rounded-full bg-lime-300/15 px-2.5 py-1 text-xs font-semibold text-lime-300">{translateSportName(locale, group.sport)}</span><span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-xs"><LockKeyhole className="size-3" />{group.privacy === "private" ? gf.privacyPrivate : gf.privacyPublic}</span></div><h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-4xl">{group.name}</h1></div></div>
-              <div className="flex flex-wrap gap-2">{viewerRole === "owner" && <Button nativeButton={false} render={<Link href={`/groups/${group.id}/edit`} />} variant="outline"><Pencil />{gf.editGroup}</Button>}<MembershipButton supabase={supabase} groupId={group.id} privacy={group.privacy} membership={membership} onChange={(next) => { const wasActive = membership?.status === "active"; const isNowActive = next?.status === "active"; setMembership(next); if (wasActive !== isNowActive) setGroup((current) => current ? { ...current, member_count: Math.max(0, current.member_count + (isNowActive ? 1 : -1)) } : current); }} /><ReportDialog targetType="group" targetId={group.id} /></div>
+              <div className="flex flex-wrap gap-2"><InviteShareButton title={group.name} text={shareText} url={shareUrl} label={engagement.explore.shareGroup} copiedLabel={engagement.explore.inviteCopied} variant="outline" />{viewerRole === "owner" && <Button nativeButton={false} render={<Link href={`/groups/${group.id}/edit`} />} variant="outline"><Pencil />{gf.editGroup}</Button>}<MembershipButton supabase={supabase} groupId={group.id} privacy={group.privacy} membership={membership} onChange={(next) => { const wasActive = membership?.status === "active"; const isNowActive = next?.status === "active"; setMembership(next); if (wasActive !== isNowActive) setGroup((current) => current ? { ...current, member_count: Math.max(0, current.member_count + (isNowActive ? 1 : -1)) } : current); }} /><ReportDialog targetType="group" targetId={group.id} /></div>
             </div>
             <p className="mt-5 max-w-3xl text-sm leading-6 text-muted-foreground sm:text-base">{group.description}</p>
             <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground"><span className="inline-flex items-center gap-1.5"><MapPin className="size-4" />{[group.city, group.country].filter(Boolean).join(", ")}</span><span className="inline-flex items-center gap-1.5"><UsersRound className="size-4" />{format(gf.membersCount, { count: group.member_count })}</span><span className="inline-flex items-center gap-1.5"><FileText className="size-4" />{format(gf.postsCount, { count: group.post_count })}</span><span className="inline-flex items-center gap-1.5"><CalendarDays className="size-4" />{relativeTime(group.created_at)}</span></div>
@@ -280,7 +293,7 @@ export function GroupDetail() {
         {warning && <div role="status" className="mt-5 rounded-2xl border border-amber-300/25 bg-amber-300/10 px-4 py-3 text-sm text-amber-100">{warning}</div>}
         {imageWarning && <div role="status" className="mt-5 rounded-2xl border border-amber-300/25 bg-amber-300/10 px-4 py-3 text-sm text-amber-100">{imageWarning}</div>}
         <div className="mt-6">
-          {privateLocked ? <EmptyState icon={LockKeyhole} title={membership?.status === "pending" ? gf.pending : gf.privacyPrivate} description={gf.approvalReqDesc} className="rounded-3xl border border-white/10 py-16" /> : tab === "feed" ? <div className="mx-auto max-w-3xl space-y-5">
+          {privateLocked ? <EmptyState icon={LockKeyhole} title={membership?.status === "pending" ? gf.pending : gf.privacyPrivate} description={gf.approvalReqDesc} className="rounded-3xl border border-white/10 py-16" /> : tab === "sessions" && user ? <SessionsPanel supabase={supabase} userId={user.id} scope={{ kind: "group", groupId: group.id, groupName: group.name, defaultSport: group.sport, city: group.city, country: group.country, canParticipate: isActiveMember, canModerate, sharePath: `/groups/${group.id}` }} /> : tab === "feed" ? <div className="mx-auto max-w-3xl space-y-5">
             {isActiveMember && user && <PostComposer supabase={supabase} groupId={group.id} userId={user.id} profile={currentProfile} onCreated={reconcileCreated} />}
             {isPostsLoading && posts.length === 0 ? Array.from({ length: 3 }, (_, index) => <div key={index} className="h-60 animate-pulse rounded-3xl bg-white/5" />) : posts.length === 0 ? <EmptyState icon={MessageSquareText} title={gf.feed} description={isActiveMember ? gf.postPlaceholder : messages.groups.joinGroup} className="rounded-3xl border border-dashed border-white/10 py-14" /> : posts.map((post) => <PostCard key={post.id} post={post} supabase={supabase} userId={user?.id ?? ""} currentProfile={currentProfile} viewerRole={viewerRole} isActiveMember={isActiveMember} onUpdate={(next) => setPosts((current) => current.map((item) => item.id === next.id ? next : item))} onDelete={(id, cleanupWarning) => { setPosts((current) => current.filter((item) => item.id !== id)); if (cleanupWarning) setWarning(cleanupWarning); }} />)}
             {hasMore && <div className="text-center"><Button variant="outline" onClick={() => void loadPosts(page + 1)} disabled={isPostsLoading}>{isPostsLoading ? messages.common.loading : gf.loadMorePosts}</Button></div>}

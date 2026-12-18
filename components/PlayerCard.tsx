@@ -32,6 +32,9 @@ export type PlayerCardData = {
   lookingFor: string[];
 
   availabilityLabel?: string;
+  readyThisWeek?: boolean;
+  approxLatitude?: number;
+  approxLongitude?: number;
   matchPercentage?: number;
   matchReasons?: string[];
 
@@ -126,7 +129,7 @@ function getSportIcon(sportName: string) {
 }
 
 export default function PlayerCard({ player }: PlayerCardProps) {
-  const { locale, details, format } = useI18n();
+  const { locale, details, engagement, format } = useI18n();
   const tp = details.players;
   const primarySport =
     player.sports.find((sport) => sport.isPrimary) ?? player.sports[0];
@@ -176,12 +179,17 @@ export default function PlayerCard({ player }: PlayerCardProps) {
         )}
 
         {/* Availability */}
-        {player.availabilityLabel && (
+        {player.readyThisWeek ? (
+          <div className="absolute bottom-4 start-4 rounded-full border border-lime-400/35 bg-slate-950/90 px-3 py-2 text-xs font-medium text-lime-300 backdrop-blur">
+            <span className="me-2 inline-block h-2 w-2 animate-pulse rounded-full bg-lime-400" />
+            {engagement.trust.readyBadge}
+          </div>
+        ) : player.availabilityLabel ? (
           <div className="absolute bottom-4 start-4 rounded-full border border-lime-400/20 bg-slate-950/90 px-3 py-2 text-xs font-medium text-lime-300 backdrop-blur">
             <span className="me-2 inline-block h-2 w-2 rounded-full bg-lime-400" />
             {player.availabilityLabel}
           </div>
-        )}
+        ) : null}
       </div>
 
       <div className="p-6">

@@ -12,6 +12,7 @@ import { useRouter } from "next/navigation";
 
 import { useI18n } from "@/components/providers/i18n-provider";
 import { useAuth } from "@/hooks/use-auth";
+import { resolveCityCoordinates } from "@/lib/geo/cities";
 import { translateLanguageName, translateLookingFor } from "@/lib/i18n";
 import { APP_NAME } from "@/lib/site-config";
 import { AvatarEditorModal } from "@/components/profile/avatar-editor-modal";
@@ -66,7 +67,7 @@ function avatarObjectPath(value: string | null) {
 export default function ProfilePage() {
   const router = useRouter();
   const { supabase, user, isAuthLoading } = useAuth();
-  const { locale, messages, details, catalog, format } = useI18n();
+  const { locale, messages, details, catalog, engagement, format } = useI18n();
   const t = messages.profile;
   const pf = details.profileFull;
 
@@ -80,6 +81,7 @@ export default function ProfilePage() {
   const [searchRadius, setSearchRadius] = useState(10);
   const [locationVisibility, setLocationVisibility] = useState("city");
   const [profileVisibility, setProfileVisibility] = useState("public");
+  const [readyThisWeek, setReadyThisWeek] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [isRemovingAvatar, setIsRemovingAvatar] = useState(false);
@@ -139,6 +141,11 @@ export default function ProfilePage() {
         setSearchRadius(data.search_radius_km || 10);
         setLocationVisibility(data.location_visibility || "city");
         setProfileVisibility(data.profile_visibility || "public");
+        const isReadyActive =
+          Boolean((data as { ready_this_week?: boolean }).ready_this_week) &&
+          (!(data as { ready_until?: string | null }).ready_until ||
+            new Date((data as { ready_until?: string | null }).ready_until!).getTime() > Date.now());
+        setReadyThisWeek(isReadyActive);
         setBirthDate(data.birth_date || userBirthDate);
       } else {
         setDisplayName(user.user_metadata?.first_name || "");
@@ -373,7 +380,12 @@ export default function ProfilePage() {
     setMessage("");
     setIsSaving(true);
 
-    const { error } = await supabase.from("profiles").upsert({
+    const coords =
+      locationVisibility === "hidden"
+        ? null
+        : resolveCityCoordinates(cityName.trim(), countryName.trim());
+
+    const basePayload = {
       id: userId,
       display_name: displayName.trim(),
       avatar_url: avatarUrl,
@@ -381,6 +393,8 @@ export default function ProfilePage() {
       bio: bio.trim() || null,
       city_name: cityName.trim(),
       country_name: countryName.trim() || null,
+      latitude: coords ? coords.lat : null,
+      longitude: coords ? coords.lng : null,
       languages,
       looking_for: lookingFor,
       search_radius_km: searchRadius,
@@ -388,7 +402,21 @@ export default function ProfilePage() {
       profile_visibility: profileVisibility,
       dating_enabled: lookingFor.includes("Dating"),
       updated_at: new Date().toISOString(),
-    });
+    };
+
+    const readyPayload = {
+      ...basePayload,
+      ready_this_week: readyThisWeek,
+      ready_until: readyThisWeek
+        ? new Date(Date.now() + 7 * 24 * 3_600_000).toISOString()
+        : null,
+    };
+
+    let { error } = await supabase.from("profiles").upsert(readyPayload);
+    if (error && (error.code === "42703" || error.code === "PGRST204")) {
+      const retry = await supabase.from("profiles").upsert(basePayload);
+      error = retry.error;
+    }
 
     if (error) {
       setMessage("Your profile could not be saved. Please try again.");
@@ -710,6 +738,22 @@ export default function ProfilePage() {
                 );
               })}
             </div>
+          </section>
+
+          <section className="border-t border-white/10 pt-8">
+            <h2 className="text-xl font-semibold">{engagement.trust.readyTitle}</h2>
+            <label className="mt-4 flex cursor-pointer items-start justify-between gap-4 rounded-2xl border border-white/10 bg-slate-900 p-4">
+              <div>
+                <p className="font-medium text-white">{engagement.trust.readyToggleLabel}</p>
+                <p className="mt-1 text-sm text-slate-400">{engagement.trust.readyToggleHint}</p>
+              </div>
+              <input
+                type="checkbox"
+                checked={readyThisWeek}
+                onChange={(event) => setReadyThisWeek(event.target.checked)}
+                className="mt-1 h-5 w-5 accent-lime-400"
+              />
+            </label>
           </section>
 
           <section className="border-t border-white/10 pt-8">
