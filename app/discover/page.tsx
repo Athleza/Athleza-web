@@ -29,6 +29,10 @@ export default function DiscoverPage() {
   const [ageFilter, setAgeFilter] = useState("all");
   const [readyOnly, setReadyOnly] = useState(false);
   const [viewMode, setViewMode] = useState<"list" | "map">("list");
+  const [viewerLocation, setViewerLocation] = useState<{
+    lat: number;
+    lng: number;
+  } | null>(null);
   const [cityFilter, setCityFilter] = useState("");
   const [countryFilter, setCountryFilter] = useState("");
   const requestGeneration = useRef(0);
@@ -110,6 +114,16 @@ export default function DiscoverPage() {
       }
 
       setPlayers(result.discover.players as PlayerCardData[]);
+      if (
+        "viewerLocation" in result.discover &&
+        result.discover.viewerLocation &&
+        typeof result.discover.viewerLocation === "object"
+      ) {
+        const loc = result.discover.viewerLocation as { lat?: unknown; lng?: unknown };
+        if (typeof loc.lat === "number" && typeof loc.lng === "number") {
+          setViewerLocation({ lat: loc.lat, lng: loc.lng });
+        }
+      }
     } catch (requestError) {
       if (
         requestError instanceof DOMException &&
@@ -366,7 +380,7 @@ export default function DiscoverPage() {
             </div>
          ) : viewMode === "map" ? (
            <div className="mt-6">
-             <PrivacyZoneMap markers={mapMarkers} />
+             <PrivacyZoneMap markers={mapMarkers} viewerLocation={viewerLocation} />
            </div>
          ) : (
            <div className="mt-6 grid gap-6 md:grid-cols-2 xl:grid-cols-3">

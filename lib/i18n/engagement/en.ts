@@ -85,6 +85,11 @@ export const enEngagement = {
     viewProfile: "View athlete",
     viewGroup: "Open group",
     selectMarker: "Tap any circle on the map to inspect the athlete or group.",
+    useMyLocation: "Use my current area (~1 km)",
+    locating: "Locating approximate area…",
+    locationBlocked: "Allow location permission in your browser or tap the map below to set your area.",
+    tapMapHint: "Tap anywhere on the map to place your approximate ~1.5 km zone (your exact address is never stored).",
+    yourZone: "Your approximate zone",
   },
   trust: {
     readyTitle: "Weekly training status",

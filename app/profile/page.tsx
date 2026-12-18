@@ -16,6 +16,7 @@ import { resolveCityCoordinates } from "@/lib/geo/cities";
 import { translateLanguageName, translateLookingFor } from "@/lib/i18n";
 import { APP_NAME } from "@/lib/site-config";
 import { AvatarEditorModal } from "@/components/profile/avatar-editor-modal";
+import { ProfileZonePicker } from "@/components/map/profile-zone-picker";
 
 const languageOptions = [
   "English",
@@ -82,6 +83,8 @@ export default function ProfilePage() {
   const [locationVisibility, setLocationVisibility] = useState("city");
   const [profileVisibility, setProfileVisibility] = useState("public");
   const [readyThisWeek, setReadyThisWeek] = useState(false);
+  const [approxLat, setApproxLat] = useState<number | null>(null);
+  const [approxLng, setApproxLng] = useState<number | null>(null);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [isRemovingAvatar, setIsRemovingAvatar] = useState(false);
@@ -141,6 +144,22 @@ export default function ProfilePage() {
         setSearchRadius(data.search_radius_km || 10);
         setLocationVisibility(data.location_visibility || "city");
         setProfileVisibility(data.profile_visibility || "public");
+        if (
+          typeof data.latitude === "number" &&
+          typeof data.longitude === "number"
+        ) {
+          setApproxLat(Number(data.latitude.toFixed(2)));
+          setApproxLng(Number(data.longitude.toFixed(2)));
+        } else {
+          const fallbackPoint = resolveCityCoordinates(
+            data.city_name || "",
+            data.country_name || "",
+          );
+          if (fallbackPoint) {
+            setApproxLat(fallbackPoint.lat);
+            setApproxLng(fallbackPoint.lng);
+          }
+        }
         const isReadyActive =
           Boolean((data as { ready_this_week?: boolean }).ready_this_week) &&
           (!(data as { ready_until?: string | null }).ready_until ||
@@ -383,7 +402,13 @@ export default function ProfilePage() {
     let coords =
       locationVisibility === "hidden"
         ? null
-        : resolveCityCoordinates(cityName.trim(), countryName.trim());
+        : approxLat !== null && approxLng !== null
+          ? {
+              lat: Number(approxLat.toFixed(2)),
+              lng: Number(approxLng.toFixed(2)),
+              isApproximate: true,
+            }
+          : resolveCityCoordinates(cityName.trim(), countryName.trim());
 
     if (!coords && locationVisibility !== "hidden" && cityName.trim()) {
       try {
@@ -629,7 +654,13 @@ export default function ProfilePage() {
                 <input
                   id="city"
                   value={cityName}
-                  onChange={(event) => setCityName(event.target.value)}
+                  onChange={(event) => {
+                    const nextCity = event.target.value;
+                    setCityName(nextCity);
+                    const matched = resolveCityCoordinates(nextCity, countryName);
+                    setApproxLat(matched ? matched.lat : null);
+                    setApproxLng(matched ? matched.lng : null);
+                  }}
                   placeholder={pf.cityPlaceholder}
                   className="w-full rounded-xl border border-white/10 bg-slate-900 px-4 py-3 outline-none focus:border-lime-400"
                 />
@@ -677,6 +708,20 @@ export default function ProfilePage() {
                 </select>
               </div>
             </div>
+
+            {locationVisibility !== "hidden" && (
+              <ProfileZonePicker
+                latitude={approxLat}
+                longitude={approxLng}
+                searchRadiusKm={searchRadius}
+                onSelectZone={({ lat, lng, city, country }) => {
+                  setApproxLat(lat);
+                  setApproxLng(lng);
+                  if (city) setCityName(city);
+                  if (country) setCountryName(country);
+                }}
+              />
+            )}
 
             <div className="mt-5">
               <label
@@ -819,6 +864,20 @@ export default function ProfilePage() {
                 </select>
               </div>
             </div>
+
+            {locationVisibility !== "hidden" && (
+              <ProfileZonePicker
+                latitude={approxLat}
+                longitude={approxLng}
+                searchRadiusKm={searchRadius}
+                onSelectZone={({ lat, lng, city, country }) => {
+                  setApproxLat(lat);
+                  setApproxLng(lng);
+                  if (city) setCityName(city);
+                  if (country) setCountryName(country);
+                }}
+              />
+            )}
 
             <div className="mt-5">
               <Link

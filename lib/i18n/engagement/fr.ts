@@ -87,6 +87,11 @@ export const frEngagement: EngagementMessages = {
     viewProfile: "Voir le profil",
     viewGroup: "Ouvrir le groupe",
     selectMarker: "Cliquez sur un cercle de la carte pour consulter l’athlète ou le groupe.",
+    useMyLocation: "Utiliser ma zone actuelle (~1 km)",
+    locating: "Détection de la zone approximative…",
+    locationBlocked: "Autorisez la géolocalisation ou cliquez directement sur la carte ci-dessous.",
+    tapMapHint: "Touchez la carte pour placer votre zone approximative (~1,5 km). L’adresse exacte n’est jamais enregistrée.",
+    yourZone: "Votre zone approximative",
   },
   trust: {
     readyTitle: "Disponibilité cette semaine",

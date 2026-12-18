@@ -2,10 +2,89 @@ import { NextResponse } from "next/server";
 
 import { resolveCityCoordinates } from "@/lib/geo/cities";
 
-const cache = new Map<string, { lat: number; lng: number } | null>();
+type GeoPointResult = { lat: number; lng: number; isApproximate: true };
+type ReverseCityResult = {
+  city: string | null;
+  country: string | null;
+  point: GeoPointResult;
+};
+
+const forwardCache = new Map<string, GeoPointResult | null>();
+const reverseCache = new Map<string, ReverseCityResult>();
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
+  const latParam = searchParams.get("lat");
+  const lngParam = searchParams.get("lng");
+
+  if (latParam !== null && lngParam !== null) {
+    const rawLat = Number(latParam);
+    const rawLng = Number(lngParam);
+    if (
+      !Number.isFinite(rawLat) ||
+      !Number.isFinite(rawLng) ||
+      rawLat < -90 ||
+      rawLat > 90 ||
+      rawLng < -180 ||
+      rawLng > 180
+    ) {
+      return NextResponse.json({ point: null, city: null, country: null });
+    }
+
+    const point: GeoPointResult = {
+      lat: Number(rawLat.toFixed(2)),
+      lng: Number(rawLng.toFixed(2)),
+      isApproximate: true,
+    };
+    const key = `${point.lat},${point.lng}`;
+    if (reverseCache.has(key)) {
+      return NextResponse.json(reverseCache.get(key));
+    }
+
+    try {
+      const url = new URL("https://nominatim.openstreetmap.org/reverse");
+      url.searchParams.set("lat", String(point.lat));
+      url.searchParams.set("lon", String(point.lng));
+      url.searchParams.set("format", "jsonv2");
+      url.searchParams.set("zoom", "10");
+
+      const res = await fetch(url.toString(), {
+        headers: {
+          "User-Agent": "Spornest/1.0 (https://spornest.com)",
+          "Accept-Language": "en",
+        },
+        signal: AbortSignal.timeout(3500),
+      });
+
+      if (!res.ok) {
+        return NextResponse.json({ point, city: null, country: null });
+      }
+
+      const data = (await res.json()) as {
+        address?: {
+          city?: string;
+          town?: string;
+          village?: string;
+          municipality?: string;
+          county?: string;
+          country?: string;
+        };
+      };
+      const addr = data.address ?? {};
+      const city =
+        addr.city ?? addr.town ?? addr.village ?? addr.municipality ?? addr.county ?? null;
+      const country = addr.country ?? null;
+      const payload: ReverseCityResult = { point, city, country };
+      if (reverseCache.size > 500) reverseCache.clear();
+      reverseCache.set(key, payload);
+      return NextResponse.json(payload, {
+        headers: { "Cache-Control": "public, max-age=86400" },
+      });
+    } catch {
+      return NextResponse.json({ point, city: null, country: null });
+    }
+  }
+
   const city = (searchParams.get("city") ?? "").trim().slice(0, 100);
   const country = (searchParams.get("country") ?? "").trim().slice(0, 100);
 
@@ -19,8 +98,8 @@ export async function GET(request: Request) {
   }
 
   const key = `${city.toLowerCase()}|${country.toLowerCase()}`;
-  if (cache.has(key)) {
-    return NextResponse.json({ point: cache.get(key) });
+  if (forwardCache.has(key)) {
+    return NextResponse.json({ point: forwardCache.get(key) });
   }
 
   try {
@@ -48,18 +127,17 @@ export async function GET(request: Request) {
     const lng = Number(first?.lon);
 
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
-      cache.set(key, null);
+      forwardCache.set(key, null);
       return NextResponse.json({ point: null });
     }
 
-    // Always round to ~1.1 km precision for privacy.
-    const point = {
+    const point: GeoPointResult = {
       lat: Number(lat.toFixed(2)),
       lng: Number(lng.toFixed(2)),
       isApproximate: true,
     };
-    if (cache.size > 500) cache.clear();
-    cache.set(key, point);
+    if (forwardCache.size > 500) forwardCache.clear();
+    forwardCache.set(key, point);
     return NextResponse.json(
       { point },
       { headers: { "Cache-Control": "public, max-age=86400" } },

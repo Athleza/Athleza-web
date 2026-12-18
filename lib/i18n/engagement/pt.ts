@@ -87,6 +87,11 @@ export const ptEngagement: EngagementMessages = {
     viewProfile: "Ver atleta",
     viewGroup: "Abrir grupo",
     selectMarker: "Toque em qualquer círculo no mapa para ver detalhes.",
+    useMyLocation: "Usar minha região atual (~1 km)",
+    locating: "Localizando região aproximada…",
+    locationBlocked: "Permita a localização no navegador ou toque no mapa abaixo para definir sua área.",
+    tapMapHint: "Toque no mapa para posicionar sua zona aproximada (~1,5 km). O endereço exato nunca é salvo.",
+    yourZone: "Sua zona aproximada",
   },
   trust: {
     readyTitle: "Status da semana",

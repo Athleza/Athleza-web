@@ -428,6 +428,16 @@ export async function GET(request: Request) {
     currentSportsResult.data.map((sport) => sport.sport_name),
   );
 
+  const viewerLocation = currentProfileResult.data
+    ? resolveApproximateGeoPoint({
+        city: currentProfileResult.data.city_name,
+        country: currentProfileResult.data.country_name,
+        approxLatitude: currentProfileResult.data.latitude,
+        approxLongitude: currentProfileResult.data.longitude,
+        seed: user.id,
+      })
+    : null;
+
   return NextResponse.json(
     {
       discover: {
@@ -436,6 +446,7 @@ export async function GET(request: Request) {
         hasMore,
         nextOffset: hasMore ? offset + limit : null,
         eligibilitySource,
+        viewerLocation,
       },
       requestId: correlationId,
     },

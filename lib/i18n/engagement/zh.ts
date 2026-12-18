@@ -87,6 +87,11 @@ export const zhEngagement: EngagementMessages = {
     viewProfile: "查看运动伙伴",
     viewGroup: "打开群组",
     selectMarker: "点击地图上的任意圆圈即可查看详情。",
+    useMyLocation: "使用我的当前大致区域（约 1 公里）",
+    locating: "正在定位大致区域…",
+    locationBlocked: "请在浏览器中允许定位，或直接在下方地图上点击选择区域。",
+    tapMapHint: "点击地图任意位置设置你的约 1.5 公里活动区域（绝不会保存精确地址）。",
+    yourZone: "你的大致区域",
   },
   trust: {
     readyTitle: "本周状态",

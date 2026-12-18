@@ -47,8 +47,10 @@ function deconflictMarkers(markers: PrivacyMapMarker[]): PrivacyMapMarker[] {
 
 export function PrivacyZoneMap({
   markers: rawMarkers,
+  viewerLocation = null,
 }: {
   markers: PrivacyMapMarker[];
+  viewerLocation?: { lat: number; lng: number } | null;
 }) {
   const markers = useMemo(() => deconflictMarkers(rawMarkers), [rawMarkers]);
   const { locale, engagement, format } = useI18n();
@@ -75,18 +77,26 @@ export function PrivacyZoneMap({
     (animate = true) => {
       const map = mapRef.current;
       const L = leafletRef.current;
-      if (!map || !L || markers.length === 0) return;
+      if (!map || !L) return;
 
-      if (markers.length === 1) {
-        map.setView([markers[0].lat, markers[0].lng], 12, { animate });
+      const points: Array<[number, number]> = markers.map((item) => [
+        item.lat,
+        item.lng,
+      ]);
+      if (viewerLocation) {
+        points.push([viewerLocation.lat, viewerLocation.lng]);
+      }
+
+      if (points.length === 0) return;
+
+      if (points.length === 1) {
+        map.setView(points[0], 12, { animate });
         return;
       }
 
-      const bounds = L.latLngBounds(
-        markers.map((item) => [item.lat, item.lng] as [number, number]),
-      );
+      const bounds = L.latLngBounds(points);
       if (bounds.getNorthEast().equals(bounds.getSouthWest())) {
-        map.setView([markers[0].lat, markers[0].lng], 12, { animate });
+        map.setView(points[0], 12, { animate });
       } else {
         map.fitBounds(bounds, {
           padding: [48, 48],
@@ -95,7 +105,7 @@ export function PrivacyZoneMap({
         });
       }
     },
-    [markers],
+    [markers, viewerLocation],
   );
 
   useEffect(() => {
@@ -184,6 +194,32 @@ export function PrivacyZoneMap({
 
     group.clearLayers();
 
+    if (viewerLocation) {
+      L.circle([viewerLocation.lat, viewerLocation.lng], {
+        radius: 1500,
+        color: "#f8fafc",
+        weight: 1.5,
+        opacity: 0.7,
+        fillColor: "#f8fafc",
+        fillOpacity: 0.08,
+        dashArray: "4 4",
+      }).addTo(group);
+
+      L.circleMarker([viewerLocation.lat, viewerLocation.lng], {
+        radius: 6,
+        color: "#020617",
+        weight: 2,
+        fillColor: "#f8fafc",
+        fillOpacity: 1,
+      })
+        .bindTooltip(m.yourZone, {
+          direction: "top",
+          offset: [0, -8],
+          className: "spornest-map-tooltip",
+        })
+        .addTo(group);
+    }
+
     const ordered = [
       ...markers.filter((item) => item.id !== activeSelectedId),
       ...markers.filter((item) => item.id === activeSelectedId),
@@ -229,7 +265,7 @@ export function PrivacyZoneMap({
       zoneCircle.addTo(group);
       dot.addTo(group);
     }
-  }, [activeSelectedId, mapReady, markers]);
+  }, [activeSelectedId, m.yourZone, mapReady, markers, viewerLocation]);
 
   useEffect(() => {
     if (!mapReady) return;

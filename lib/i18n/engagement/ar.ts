@@ -87,6 +87,11 @@ export const arEngagement: EngagementMessages = {
     viewProfile: "عرض الرياضي",
     viewGroup: "فتح المجموعة",
     selectMarker: "اضغط على أي دائرة على الخريطة لعرض التفاصيل.",
+    useMyLocation: "استخدام منطقتي الحالية (~١ كم)",
+    locating: "جارٍ تحديد المنطقة التقريبية…",
+    locationBlocked: "اسمح بالموقع في المتصفح أو اضغط على الخريطة أدناه لتحديد منطقتك.",
+    tapMapHint: "اضغط على الخريطة لتحديد منطقتك التقريبية (~١.٥ كم). لا يتم حفظ العنوان الدقيق أبداً.",
+    yourZone: "منطقتك التقريبية",
   },
   trust: {
     readyTitle: "الحالة الأسبوعية",
