@@ -12,6 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { COMMENT_PAGE_SIZE, GROUP_COMMENT_MAX } from "@/lib/groups/constants";
 import type { GroupComment, GroupRole, ProfileSummary } from "@/lib/groups/types";
 import { canModerate, initials, relativeTime } from "@/lib/groups/utils";
+import { useI18n } from "@/components/providers/i18n-provider";
 import { MEMBER_FALLBACK_NAME } from "@/lib/site-config";
 
 export function CommentsThread({
@@ -31,6 +32,7 @@ export function CommentsThread({
   isActiveMember: boolean;
   onCountChange: (delta: number) => void;
 }) {
+  const { messages } = useI18n();
   const [comments, setComments] = useState<GroupComment[]>([]);
   const [content, setContent] = useState("");
   const [replyTo, setReplyTo] = useState<GroupComment | null>(null);
@@ -173,20 +175,20 @@ export function CommentsThread({
           <Textarea aria-label={replyTo ? "Write a reply" : "Write a comment"} value={content} maxLength={GROUP_COMMENT_MAX} rows={2} onKeyDown={handleKeyDown} onChange={(event) => setContent(event.target.value)} placeholder={replyTo ? "Write a reply…" : "Add a comment…"} />
           <div className="mt-2 flex items-center justify-between"><span className="text-xs text-muted-foreground">Ctrl/⌘ + Enter to send</span><Button size="sm" onClick={() => void submit()} disabled={isSubmitting || !content.trim()}><Send />{isSubmitting ? "Sending…" : "Comment"}</Button></div>
         </div>
-      </div> : <p className="rounded-xl bg-white/5 px-3 py-2 text-sm text-muted-foreground">Join the group to interact.</p>}
-      {isLoading ? <div className="flex items-center justify-center py-6 text-sm text-muted-foreground"><LoaderCircle className="mr-2 size-4 animate-spin" />Loading comments…</div> : (
+      </div> : <p className="rounded-xl bg-white/5 px-3 py-2 text-sm text-muted-foreground">{messages.groups.joinGroup}</p>}
+      {isLoading ? <div className="flex items-center justify-center py-6 text-sm text-muted-foreground"><LoaderCircle className="me-2 size-4 animate-spin" />{messages.common.loading}</div> : (
         <div className="mt-5 space-y-4">
           {ordered.map((comment) => {
             const isReply = Boolean(comment.parent_comment_id);
-            return <article key={comment.id} className={isReply ? "ml-8 border-l border-white/10 pl-3 sm:ml-11" : ""}>
+            return <article key={comment.id} className={isReply ? "ms-8 border-s border-white/10 ps-3 sm:ms-11" : ""}>
               <div className="flex gap-2.5">
                 <Link href={`/players/${comment.author_id}`} className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/8 text-xs font-bold text-lime-300">{initials(comment.author?.display_name ?? "Athlete")}</Link>
                 <div className="min-w-0 flex-1 rounded-2xl bg-white/5 px-3 py-2">
                   <div className="flex items-center gap-2 text-xs"><Link href={`/players/${comment.author_id}`} className="font-semibold hover:text-lime-300">{comment.author?.display_name ?? MEMBER_FALLBACK_NAME}</Link><time className="text-muted-foreground" dateTime={comment.created_at}>{relativeTime(comment.created_at)}</time></div>
-                  {editingId === comment.id ? <div className="mt-2"><Textarea aria-label="Edit comment" value={editDraft} maxLength={GROUP_COMMENT_MAX} rows={2} onChange={(event) => setEditDraft(event.target.value)} /><div className="mt-1 flex justify-end gap-1"><Button size="xs" variant="ghost" onClick={() => setEditingId(null)}><X />Cancel</Button><Button size="xs" onClick={() => void saveEdit(comment)}><Save />Save</Button></div></div> : <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-5">{comment.content}</p>}
+                  {editingId === comment.id ? <div className="mt-2"><Textarea aria-label={messages.common.edit} value={editDraft} maxLength={GROUP_COMMENT_MAX} rows={2} onChange={(event) => setEditDraft(event.target.value)} /><div className="mt-1 flex justify-end gap-1"><Button size="xs" variant="ghost" onClick={() => setEditingId(null)}><X />{messages.common.cancel}</Button><Button size="xs" onClick={() => void saveEdit(comment)}><Save />{messages.common.save}</Button></div></div> : <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-5">{comment.content}</p>}
                 </div>
               </div>
-              <div className="mt-1 ml-10 flex items-center gap-1">
+              <div className="mt-1 ms-10 flex items-center gap-1">
                 {isActiveMember ? <Button size="xs" variant="ghost" aria-label={`${comment.viewer_has_liked ? "Unlike" : "Like"} comment`} onClick={() => void toggleLike(comment)} className={comment.viewer_has_liked ? "text-lime-300" : ""}><Heart className={comment.viewer_has_liked ? "fill-current" : ""} />{comment.like_count || "Like"}</Button> : comment.like_count > 0 && <span className="px-2 text-xs text-muted-foreground">{comment.like_count} likes</span>}
                 {isActiveMember && !isReply && <Button size="xs" variant="ghost" onClick={() => setReplyTo(comment)}><CornerDownRight />Reply</Button>}
                 {comment.author_id === userId && <Button size="icon-xs" variant="ghost" aria-label="Edit comment" onClick={() => { setEditingId(comment.id); setEditDraft(comment.content); }}><Pencil /></Button>}

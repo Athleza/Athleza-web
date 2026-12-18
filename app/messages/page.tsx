@@ -14,12 +14,13 @@ import {
   getMessageInbox,
   type InboxConversation,
 } from "@/lib/messages/get-message-inbox";
+import { useI18n } from "@/components/providers/i18n-provider";
 import { useAuth } from "@/hooks/use-auth";
-import { APP_NAME } from "@/lib/site-config";
 
 export default function MessagesPage() {
   const router = useRouter();
   const { supabase, user, isAuthLoading } = useAuth();
+  const { messages } = useI18n();
   const [currentUserId, setCurrentUserId] = useState("");
   const [conversations, setConversations] = useState<InboxConversation[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -45,7 +46,7 @@ export default function MessagesPage() {
         }
       } catch {
         if (!ignore) {
-          setErrorMessage("Please try again in a moment.");
+          setErrorMessage(messages.common.genericError);
         }
       } finally {
         if (!ignore) setIsLoading(false);
@@ -57,20 +58,20 @@ export default function MessagesPage() {
     return () => {
       ignore = true;
     };
-  }, [isAuthLoading, router, supabase, user]);
+  }, [isAuthLoading, messages.common.genericError, router, supabase, user]);
 
   return (
     <main className="min-h-screen bg-transparent text-foreground">
       <section className="mx-auto w-full max-w-4xl px-4 py-8 sm:px-6 sm:py-12">
         <header className="mb-6 sm:mb-8">
           <p className="text-sm font-semibold tracking-wide text-primary">
-            Conversations
+            {messages.rooms.title}
           </p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">
-            Messages
+            {messages.nav.messages}
           </h1>
           <p className="mt-2 text-sm text-muted-foreground sm:text-base">
-            Keep in touch with your {APP_NAME} connections.
+            {messages.rooms.subtitle}
           </p>
         </header>
 

@@ -44,7 +44,7 @@ function ImagePicker({
       <span className="mb-2 block text-sm font-medium">{label}</span>
       <div className={`relative overflow-hidden rounded-2xl border border-dashed border-white/15 bg-white/4 ${aspect === "cover" ? "h-44" : "size-32"}`}>
         {value ? <Image src={value.preview} alt={`${label} preview`} fill unoptimized className="object-cover" /> : <button type="button" onClick={() => inputRef.current?.click()} className="flex size-full flex-col items-center justify-center gap-2 text-sm text-muted-foreground transition hover:bg-white/5 hover:text-white"><ImagePlus className="size-6 text-lime-300" />Choose image</button>}
-        {value && <button type="button" aria-label={`Remove ${label.toLowerCase()}`} onClick={() => onChange(null)} className="absolute top-2 right-2 rounded-full bg-slate-950/80 p-2 text-white backdrop-blur hover:bg-slate-900"><X className="size-4" /></button>}
+        {value && <button type="button" aria-label={`Remove ${label.toLowerCase()}`} onClick={() => onChange(null)} className="absolute top-2 end-2 rounded-full bg-slate-950/80 p-2 text-white backdrop-blur hover:bg-slate-900"><X className="size-4" /></button>}
       </div>
       <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="sr-only" onChange={select} />
       <p className="mt-2 text-xs text-muted-foreground">JPEG, PNG, WebP, or GIF. Maximum 8 MB.</p>
@@ -165,7 +165,7 @@ export function CreateGroupForm() {
     }
   }
 
-  if (isAuthLoading || !user) return <main className="grid min-h-svh place-items-center text-muted-foreground">Preparing group creation…</main>;
+  if (isAuthLoading || !user) return <main className="grid min-h-svh place-items-center text-muted-foreground">{messages.common.loading}</main>;
 
   return (
     <main className="min-h-svh bg-transparent">

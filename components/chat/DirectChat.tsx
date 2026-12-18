@@ -25,6 +25,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
+import { useI18n } from "@/components/providers/i18n-provider";
 import { MEMBER_FALLBACK_NAME } from "@/lib/site-config";
 import { cn } from "@/lib/utils";
 
@@ -48,20 +49,21 @@ type ConversationHeaderProps = {
 };
 
 export function ConversationHeader({ otherUser }: ConversationHeaderProps) {
+  const { messages } = useI18n();
   const name = otherUser?.display_name || MEMBER_FALLBACK_NAME;
 
   return (
     <header className="sticky top-0 z-20 flex shrink-0 items-center gap-3 border-b border-white/10 bg-slate-950/85 px-3 py-3 backdrop-blur-xl sm:px-5">
       <Link
         href="/connections"
-        aria-label="Back to connections"
+        aria-label={messages.common.back}
         className={buttonVariants({
           variant: "ghost",
           size: "icon",
           className: "text-slate-300 hover:bg-white/10 hover:text-white",
         })}
       >
-        <ArrowLeft className="size-4" />
+        <ArrowLeft className="size-4 rtl:rotate-180" />
       </Link>
 
       <Avatar size="lg" className="size-11 bg-slate-800">
@@ -105,8 +107,8 @@ export function MessageBubble({ message, isMine }: MessageBubbleProps) {
         className={cn(
           "max-w-[85%] rounded-2xl px-3.5 py-2.5 shadow-sm sm:max-w-[72%]",
           isMine
-            ? "rounded-br-md bg-lime-400 text-slate-950"
-            : "rounded-bl-md border border-white/5 bg-slate-800 text-slate-100",
+            ? "rounded-ee-md bg-lime-400 text-slate-950"
+            : "rounded-es-md border border-white/5 bg-slate-800 text-slate-100",
         )}
       >
         <p className="whitespace-pre-wrap break-words text-[15px] leading-5">
@@ -115,7 +117,7 @@ export function MessageBubble({ message, isMine }: MessageBubbleProps) {
         <time
           dateTime={message.created_at}
           className={cn(
-            "mt-1 block text-right text-[10px] leading-none",
+            "mt-1 block text-end text-[10px] leading-none",
             isMine ? "text-slate-700" : "text-slate-500",
           )}
         >
@@ -140,6 +142,7 @@ export function MessageList({
   currentUserId,
   isLoading,
 }: MessageListProps) {
+  const { messages: i18n, details } = useI18n();
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -157,15 +160,15 @@ export function MessageList({
       {isLoading ? (
         <div className="flex h-full items-center justify-center gap-2 text-sm text-slate-500">
           <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
-          Loading messages...
+          {i18n.common.loading}
         </div>
       ) : messages.length === 0 ? (
         <div className="flex h-full flex-col items-center justify-center text-center">
           <div className="flex size-11 items-center justify-center rounded-full border border-white/10 bg-white/5 text-lime-400">
             <Send className="size-5" aria-hidden="true" />
           </div>
-          <p className="mt-3 text-sm font-medium text-slate-300">No messages yet</p>
-          <p className="mt-1 text-xs text-slate-500">Send a message to start the conversation.</p>
+          <p className="mt-3 text-sm font-medium text-slate-300">{details.roomsFull.noMessagesYet}</p>
+          <p className="mt-1 text-xs text-slate-500">{i18n.rooms.emptyDesc}</p>
         </div>
       ) : (
         <div className="space-y-2.5">
@@ -267,7 +270,7 @@ export function EmojiPickerPopover({
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 8, scale: 0.98 }}
           transition={{ type: "spring", stiffness: 420, damping: 32 }}
-          className="absolute inset-x-0 bottom-[calc(100%+0.5rem)] z-40 overflow-hidden rounded-2xl border border-white/15 bg-slate-800/80 shadow-[0_18px_55px_rgba(0,0,0,0.45)] backdrop-blur-2xl sm:left-0 sm:right-auto sm:w-[26rem]"
+          className="absolute inset-x-0 bottom-[calc(100%+0.5rem)] z-40 overflow-hidden rounded-2xl border border-white/15 bg-slate-800/80 shadow-[0_18px_55px_rgba(0,0,0,0.45)] backdrop-blur-2xl sm:start-0 sm:end-auto sm:w-[26rem]"
           role="dialog"
           aria-label="Emoji picker"
         >
@@ -331,6 +334,7 @@ export function MessageComposer({
   isSending,
   error,
 }: MessageComposerProps) {
+  const { messages: i18n, details } = useI18n();
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const [category, setCategory] = useState("smileys");
   const containerRef = useRef<HTMLDivElement>(null);
@@ -367,11 +371,11 @@ export function MessageComposer({
           value={value}
           onChange={(event) => onChange(event.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="Message"
+          placeholder={i18n.rooms.typePlaceholder}
           rows={1}
           disabled={isSending}
           className="max-h-28 min-h-10 flex-1 rounded-2xl border-white/10 bg-slate-900/90 px-4 py-2.5 text-[15px] text-white placeholder:text-slate-500 focus-visible:border-lime-400/70 focus-visible:ring-lime-400/20"
-          aria-label="Message"
+          aria-label={i18n.rooms.typePlaceholder}
         />
 
         <Button
@@ -380,7 +384,7 @@ export function MessageComposer({
           onClick={onSend}
           disabled={!canSend}
           className="rounded-xl bg-lime-400 text-slate-950 hover:bg-lime-300"
-          aria-label={isSending ? "Sending message" : "Send message"}
+          aria-label={details.roomsFull.sendMessageAria}
         >
           {isSending ? <LoaderCircle className="animate-spin" /> : <Send />}
         </Button>
@@ -394,7 +398,7 @@ export function MessageComposer({
           containerRef={containerRef}
         />
       </div>
-      <p className="mt-1.5 hidden text-right text-[10px] text-slate-600 sm:block">
+      <p className="mt-1.5 hidden text-end text-[10px] text-slate-600 sm:block">
         Enter to send · Shift+Enter for a new line
       </p>
     </footer>

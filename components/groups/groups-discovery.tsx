@@ -103,7 +103,13 @@ export function GroupsDiscovery({ cleanupWarning = "" }: { cleanupWarning?: stri
     };
   }, []);
 
-  const emptyCopy = useMemo(() => mode === "mine" ? ["No groups yet", "Join a community and it will appear here."] : mode === "pending" ? ["No pending requests", "Requests to private groups will appear here."] : ["No groups match", "Try removing a filter or create the community you want."], [mode]);
+  const emptyCopy = useMemo(
+    () =>
+      mode === "pending"
+        ? [details.connectionsFull.noPending, details.connectionsFull.noPendingDesc]
+        : [t.emptyTitle, t.emptyDesc],
+    [details.connectionsFull.noPending, details.connectionsFull.noPendingDesc, mode, t.emptyDesc, t.emptyTitle],
+  );
 
   const mapMarkers = useMemo<PrivacyMapMarker[]>(() => {
     return groups.flatMap((group) => {

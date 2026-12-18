@@ -41,7 +41,7 @@ export function GroupCard({
       <Link href={`/groups/${group.id}`} className="relative block h-28 overflow-hidden bg-gradient-to-br from-lime-300/15 via-cyan-400/10 to-slate-900">
         {coverUrl && <Image src={coverUrl} alt="" fill sizes="(max-width: 768px) 100vw, 33vw" className="object-cover transition duration-500 group-hover:scale-[1.03]" />}
         <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 to-transparent" />
-        <GroupAvatar name={group.name} url={group.avatar_url} size="lg" className="absolute -bottom-7 left-5" />
+        <GroupAvatar name={group.name} url={group.avatar_url} size="lg" className="absolute -bottom-7 start-5" />
       </Link>
       <div className="px-5 pt-10 pb-5">
         <div className="flex items-start justify-between gap-3">

@@ -15,6 +15,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import type { GroupPost, GroupRole, ProfileSummary } from "@/lib/groups/types";
 import { canModerate, initials, relativeTime } from "@/lib/groups/utils";
 import { safeStorageImageUrl } from "@/lib/supabase/storage-url";
+import { useI18n } from "@/components/providers/i18n-provider";
 import { MEMBER_FALLBACK_NAME } from "@/lib/site-config";
 
 export function PostCard({
@@ -36,6 +37,7 @@ export function PostCard({
   onUpdate: (post: GroupPost) => void;
   onDelete: (postId: string, cleanupWarning?: string) => void;
 }) {
+  const { messages } = useI18n();
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(post.content);
@@ -100,10 +102,10 @@ export function PostCard({
             <Link href={`/players/${post.author_id}`} className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-lime-300/15 text-sm font-bold text-lime-300">{initials(post.author?.display_name ?? "Athlete")}</Link>
             <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><Link href={`/players/${post.author_id}`} className="truncate font-semibold hover:text-lime-300">{post.author?.display_name ?? MEMBER_FALLBACK_NAME}</Link>{post.author_role && post.author_role !== "member" && <span className="rounded-full bg-cyan-300/10 px-2 py-0.5 text-[10px] font-semibold uppercase text-cyan-200">{post.author_role}</span>}{post.is_pinned && <span className="inline-flex items-center gap-1 text-xs text-lime-300"><Pin className="size-3" />Pinned</span>}</div><time dateTime={post.created_at} className="text-xs text-muted-foreground">{relativeTime(post.created_at)}{post.updated_at !== post.created_at ? " · edited" : ""}</time></div>
           </div>
-          {authorized && <DropdownMenu><DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Post actions" disabled={isDeleting} />}><MoreHorizontal /></DropdownMenuTrigger><DropdownMenuContent align="end">{post.author_id === userId && <DropdownMenuItem onClick={() => setEditing(true)}>Edit post</DropdownMenuItem>}{canModerate(viewerRole) && <DropdownMenuItem onClick={() => void togglePin()}>{post.is_pinned ? "Unpin post" : "Pin post"}</DropdownMenuItem>}<DropdownMenuItem variant="destructive" disabled={isDeleting} onClick={() => void remove()}><Trash2 />{isDeleting ? "Deleting…" : "Delete post"}</DropdownMenuItem></DropdownMenuContent></DropdownMenu>}
+          {authorized && <DropdownMenu><DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label="Post actions" disabled={isDeleting} />}><MoreHorizontal /></DropdownMenuTrigger><DropdownMenuContent align="end">{post.author_id === userId && <DropdownMenuItem onClick={() => setEditing(true)}>{messages.common.edit}</DropdownMenuItem>}{canModerate(viewerRole) && <DropdownMenuItem onClick={() => void togglePin()}>{post.is_pinned ? "Unpin post" : "Pin post"}</DropdownMenuItem>}<DropdownMenuItem variant="destructive" disabled={isDeleting} onClick={() => void remove()}><Trash2 />{isDeleting ? messages.common.deleting : messages.common.delete}</DropdownMenuItem></DropdownMenuContent></DropdownMenu>}
         </header>
         {error && <InlineError className="mt-3">{error}</InlineError>}
-        {editing ? <div className="mt-4"><Textarea value={draft} onChange={(event) => setDraft(event.target.value)} rows={5} maxLength={5000} /><div className="mt-2 flex justify-end gap-2"><Button variant="ghost" size="sm" onClick={() => { setEditing(false); setDraft(post.content); }}><X />Cancel</Button><Button size="sm" onClick={() => void save()}><Save />Save</Button></div></div> : <p className="mt-4 whitespace-pre-wrap break-words text-[15px] leading-6">{post.content}</p>}
+        {editing ? <div className="mt-4"><Textarea value={draft} onChange={(event) => setDraft(event.target.value)} rows={5} maxLength={5000} /><div className="mt-2 flex justify-end gap-2"><Button variant="ghost" size="sm" onClick={() => { setEditing(false); setDraft(post.content); }}><X />{messages.common.cancel}</Button><Button size="sm" onClick={() => void save()}><Save />{messages.common.save}</Button></div></div> : <p className="mt-4 whitespace-pre-wrap break-words text-[15px] leading-6">{post.content}</p>}
         {(() => {
           const postImageUrl = safeStorageImageUrl(post.image_url);
           return postImageUrl ? <div className="relative mt-4 aspect-[16/10] overflow-hidden rounded-2xl bg-slate-900"><Image src={postImageUrl} alt="Image shared with this post" fill sizes="(max-width: 768px) 100vw, 700px" className="object-cover" /></div> : null;

@@ -59,7 +59,7 @@ function EditImagePicker({
           </button>
         )}
         {preview && (
-          <div className="absolute top-2 right-2 flex gap-2">
+          <div className="absolute top-2 end-2 flex gap-2">
             <button type="button" aria-label={`Replace ${label.toLowerCase()}`} onClick={() => inputRef.current?.click()} className="rounded-full bg-slate-950/80 p-2 text-white"><ImagePlus className="size-4" /></button>
             <button type="button" aria-label={`Remove ${label.toLowerCase()}`} onClick={onRemove} className="rounded-full bg-slate-950/80 p-2 text-white"><X className="size-4" /></button>
           </div>
@@ -234,8 +234,8 @@ export function EditGroupForm() {
     }
   }
 
-  if (isLoading || isAuthLoading) return <main className="grid min-h-[70svh] place-items-center text-muted-foreground">Loading group settings…</main>;
-  if (!group || !form) return <main className="mx-auto max-w-3xl px-4 py-16"><InlineError>{error || "Group not found."}</InlineError><Button nativeButton={false} render={<Link href={`/groups/${groupId}`} />} variant="ghost" className="mt-4"><ArrowLeft />Back to group</Button></main>;
+  if (isLoading || isAuthLoading) return <main className="grid min-h-[70svh] place-items-center text-muted-foreground">{messages.common.loading}</main>;
+  if (!group || !form) return <main className="mx-auto max-w-3xl px-4 py-16"><InlineError>{error || gf.noMembers}</InlineError><Button nativeButton={false} render={<Link href={`/groups/${groupId}`} />} variant="ghost" className="mt-4"><ArrowLeft className="rtl:rotate-180" />{gf.backToGroups}</Button></main>;
 
   return (
     <main className="min-h-svh px-4 py-8 sm:px-6 sm:py-12">

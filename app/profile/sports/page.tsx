@@ -338,7 +338,7 @@ export default function SportsProfilePage() {
               className="mt-5 w-full shrink-0 rounded-xl border border-white/10 bg-slate-900 px-4 py-3 outline-none placeholder:text-slate-600 focus:border-lime-400"
             />
 
-            <div className="mt-6 min-h-0 flex-1 space-y-7 overflow-y-auto pr-2 max-h-[650px] lg:max-h-none">
+            <div className="mt-6 min-h-0 flex-1 space-y-7 overflow-y-auto pe-2 max-h-[650px] lg:max-h-none">
               {Object.entries(groupedSports).map(
                 ([category, categorySports]) => (
                   <div key={category}>
