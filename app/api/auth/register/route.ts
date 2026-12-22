@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { safeAuthError, validateEmail, validatePassword } from "@/lib/auth/validation";
 import { clientIpFromRequest, consumeEdgeRateLimit } from "@/lib/safety/rate-limit";
+import { resolveTrustedAppBaseUrl } from "@/lib/safety/request-security";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 const ISO_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -72,7 +73,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "You must be at least 18 years old." }, { status: 400 });
   }
 
-  const baseUrl = process.env.APP_URL || new URL(request.url).origin;
+  const baseUrl = resolveTrustedAppBaseUrl(request);
   const supabase = await createServerSupabaseClient();
   const { data, error } = await supabase.auth.signUp({
     email: email.value,

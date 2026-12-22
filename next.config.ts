@@ -21,7 +21,66 @@ function getSupabaseImagePattern() {
 
 const supabaseImagePattern = getSupabaseImagePattern();
 
+function buildContentSecurityPolicy() {
+  const isProd = process.env.NODE_ENV === "production";
+  const supabaseOrigin = (() => {
+    const raw = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    if (!raw) return null;
+    try {
+      return new URL(raw).origin;
+    } catch {
+      return null;
+    }
+  })();
+  const supabaseWsOrigin = supabaseOrigin
+    ? supabaseOrigin.replace(/^http:/, "ws:").replace(/^https:/, "wss:")
+    : null;
+
+  const connectSrc = [
+    "'self'",
+    "https://*.supabase.co",
+    "wss://*.supabase.co",
+    ...(supabaseOrigin ? [supabaseOrigin] : []),
+    ...(supabaseWsOrigin ? [supabaseWsOrigin] : []),
+  ];
+
+  const imgSrc = [
+    "'self'",
+    "data:",
+    "blob:",
+    "https://*.supabase.co",
+    ...(supabaseOrigin ? [supabaseOrigin] : []),
+    "https://tile.openstreetmap.org",
+    "https://*.tile.openstreetmap.fr",
+    "https://images.unsplash.com",
+    "https://cdn.jsdelivr.net",
+  ];
+
+  const scriptSrc = isProd
+    ? ["'self'", "'unsafe-inline'"]
+    : ["'self'", "'unsafe-inline'", "'unsafe-eval'"];
+
+  const directives = [
+    "default-src 'self'",
+    `script-src ${scriptSrc.join(" ")}`,
+    "style-src 'self' 'unsafe-inline'",
+    `img-src ${imgSrc.join(" ")}`,
+    "font-src 'self' data:",
+    `connect-src ${connectSrc.join(" ")}`,
+    "media-src 'self' blob: data:",
+    "worker-src 'self' blob:",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+    ...(isProd ? ["upgrade-insecure-requests"] : []),
+  ];
+
+  return directives.join("; ");
+}
+
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   turbopack: {
     root: process.cwd(),
   },
@@ -34,15 +93,19 @@ const nextConfig: NextConfig = {
       : [],
   },
   async headers() {
+    const csp = buildContentSecurityPolicy();
     return [
       {
         source: "/(.*)",
         headers: [
+          { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
           { key: "X-Frame-Options", value: "DENY" },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self)" },
-          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self), payment=(), usb=()" },
+          { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+          { key: "X-DNS-Prefetch-Control", value: "off" },
+          { key: "Content-Security-Policy", value: csp },
         ],
       },
     ];

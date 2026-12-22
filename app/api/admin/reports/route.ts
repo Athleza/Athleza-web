@@ -27,7 +27,8 @@ export async function GET(request: Request) {
   if (targetType && !["user", "group", "post", "comment", "message"].includes(targetType)) {
     return NextResponse.json({ error: "Invalid report target." }, { status: 400 });
   }
-  const page = Math.max(1, Number(params.get("page") ?? 1) || 1);
+  const rawPage = Number(params.get("page") ?? 1);
+  const page = Number.isFinite(rawPage) ? Math.min(Math.max(Math.trunc(rawPage), 1), 1000) : 1;
   const pageSize = 25;
   let query = auth.supabase.from("reports").select("id,reporter_id,target_type,target_id,reason,details,status,moderation_note,reviewed_at,created_at", { count: "exact" }).eq("status", status).order("created_at", { ascending: false }).range((page - 1) * pageSize, page * pageSize - 1);
   if (targetType) query = query.eq("target_type", targetType);
@@ -73,9 +74,22 @@ export async function GET(request: Request) {
 export async function PATCH(request: Request) {
   const auth = await authorize();
   if ("response" in auth) return auth.response;
-  const input = await request.json().catch(() => null) as { reportId?: string; status?: string; note?: string; contentAction?: "remove"; suspendUser?: boolean; restoreUser?: boolean } | null;
-  const requestedActions = Number(Boolean(input?.contentAction)) + Number(Boolean(input?.suspendUser)) + Number(Boolean(input?.restoreUser));
-  if (!input?.reportId || !UUID_PATTERN.test(input.reportId) || !["reviewing", "resolved", "dismissed"].includes(input.status ?? "") || (input.note?.length ?? 0) > 2000 || requestedActions > 1) {
+  const input = await request.json().catch(() => null) as { reportId?: unknown; status?: unknown; note?: unknown; contentAction?: unknown; suspendUser?: unknown; restoreUser?: unknown } | null;
+  const noteIsValid = input?.note === undefined || (typeof input.note === "string" && input.note.length <= 2000);
+  const contentAction = input?.contentAction === "remove" ? "remove" : undefined;
+  const contentActionIsValid = input?.contentAction === undefined || contentAction === "remove";
+  const suspendUser = input?.suspendUser === true;
+  const restoreUser = input?.restoreUser === true;
+  const requestedActions = Number(Boolean(contentAction)) + Number(suspendUser) + Number(restoreUser);
+  if (
+    typeof input?.reportId !== "string"
+    || !UUID_PATTERN.test(input.reportId)
+    || typeof input.status !== "string"
+    || !["reviewing", "resolved", "dismissed"].includes(input.status)
+    || !noteIsValid
+    || !contentActionIsValid
+    || requestedActions > 1
+  ) {
     return NextResponse.json({ error: "Invalid moderation update." }, { status: 400 });
   }
   const { data: report, error: reportError } = await auth.supabase.from("reports").select("id,target_type,target_id").eq("id", input.reportId).single();
@@ -90,11 +104,11 @@ export async function PATCH(request: Request) {
     report,
     input: {
       reportId: input.reportId,
-      status: input.status!,
-      note: input.note,
-      contentAction: input.contentAction,
-      suspendUser: input.suspendUser,
-      restoreUser: input.restoreUser,
+      status: input.status,
+      note: typeof input.note === "string" ? input.note : undefined,
+      contentAction,
+      suspendUser,
+      restoreUser,
     },
   });
 

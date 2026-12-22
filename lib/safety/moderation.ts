@@ -45,6 +45,13 @@ export async function executeModerationAction({
 }) {
   let action: ModerationActionType = "report_status";
   if (input.suspendUser && report.target_type === "user") {
+    if (report.target_id === adminUser.id) {
+      return {
+        ok: false as const,
+        status: 400,
+        error: "Administrators cannot suspend their own account.",
+      };
+    }
     action = "user_suspend";
   } else if (input.restoreUser && report.target_type === "user") {
     action = "user_restore";

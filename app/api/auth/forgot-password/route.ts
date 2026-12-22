@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { validateEmail } from "@/lib/auth/validation";
 import { clientIpFromRequest, consumeEdgeRateLimit } from "@/lib/safety/rate-limit";
+import { resolveTrustedAppBaseUrl } from "@/lib/safety/request-security";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 export async function POST(request: Request) {
@@ -32,7 +33,7 @@ export async function POST(request: Request) {
     windowSeconds: 900,
   });
   if (accountAllowed) {
-    const baseUrl = process.env.APP_URL || new URL(request.url).origin;
+    const baseUrl = resolveTrustedAppBaseUrl(request);
     const supabase = await createServerSupabaseClient();
     await supabase.auth.resetPasswordForEmail(email.value, {
       redirectTo: `${baseUrl}/auth/callback?next=/reset-password`,

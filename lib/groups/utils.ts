@@ -16,14 +16,22 @@ export function groupPostImagePath(value: string) {
   return decodeURIComponent(value.slice(value.indexOf(marker) + marker.length).split("?")[0]);
 }
 
+const SAFE_MEDIA_FILENAME_PATTERN = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,179}$/;
+
 export function validatedGroupPostImagePath(value: string, authorId: string, groupId: string) {
   try {
     const path = groupPostImagePath(value);
     const segments = path.split("/");
+    const filename = segments[2] ?? "";
     return segments.length === 3
       && segments[0] === authorId
       && segments[1] === groupId
-      && Boolean(segments[2])
+      && filename !== "."
+      && filename !== ".."
+      && !filename.includes("..")
+      && !filename.includes("\\")
+      && !filename.includes("%")
+      && SAFE_MEDIA_FILENAME_PATTERN.test(filename)
       ? path
       : null;
   } catch {

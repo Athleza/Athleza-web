@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 
 import { validatedGroupPostImagePath } from "@/lib/groups/utils";
+import { rejectIfSuspended } from "@/lib/safety/suspended";
+import { UUID_PATTERN } from "@/lib/safety/validation";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
@@ -17,11 +19,16 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> },
 ) {
   const { id: postId } = await params;
+  if (!UUID_PATTERN.test(postId)) {
+    return NextResponse.json({ error: "Post not found." }, { status: 404 });
+  }
   const supabase = await createServerSupabaseClient();
   const { data: authData, error: authError } = await supabase.auth.getUser();
   if (authError || !authData.user) {
     return NextResponse.json({ error: "Authentication required." }, { status: 401 });
   }
+  const suspendedResponse = await rejectIfSuspended(supabase);
+  if (suspendedResponse) return suspendedResponse;
 
   const { data: postData, error: postError } = await supabase
     .from("group_posts")

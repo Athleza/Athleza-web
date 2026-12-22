@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { resolveCityCoordinates } from "@/lib/geo/cities";
+import { clientIpFromRequest, consumeEdgeRateLimit } from "@/lib/safety/rate-limit";
 
 type GeoPointResult = { lat: number; lng: number; isApproximate: true };
 type ReverseCityResult = {
@@ -12,7 +13,25 @@ type ReverseCityResult = {
 const forwardCache = new Map<string, GeoPointResult | null>();
 const reverseCache = new Map<string, ReverseCityResult>();
 
+function sanitizeGeoText(value: string | null): string {
+  return (value ?? "").replace(/[\x00-\x1f\x7f<>]/g, "").trim().slice(0, 100);
+}
+
 export async function GET(request: Request) {
+  const ip = clientIpFromRequest(request);
+  const allowed = await consumeEdgeRateLimit({
+    namespace: "geo_resolve_ip",
+    identifier: ip,
+    limit: 30,
+    windowSeconds: 600,
+  });
+  if (!allowed) {
+    return NextResponse.json(
+      { error: "Too many location lookups. Please wait a few minutes." },
+      { status: 429 },
+    );
+  }
+
   const { searchParams } = new URL(request.url);
   const latParam = searchParams.get("lat");
   const lngParam = searchParams.get("lng");
@@ -85,8 +104,8 @@ export async function GET(request: Request) {
     }
   }
 
-  const city = (searchParams.get("city") ?? "").trim().slice(0, 100);
-  const country = (searchParams.get("country") ?? "").trim().slice(0, 100);
+  const city = sanitizeGeoText(searchParams.get("city"));
+  const country = sanitizeGeoText(searchParams.get("country"));
 
   if (!city && !country) {
     return NextResponse.json({ point: null });

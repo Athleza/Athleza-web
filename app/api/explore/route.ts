@@ -1,9 +1,24 @@
 import { NextResponse } from "next/server";
 
+import { clientIpFromRequest, consumeEdgeRateLimit } from "@/lib/safety/rate-limit";
 import type { PublicGroupPreview } from "@/lib/sessions/types";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 export async function GET(request: Request) {
+  const ip = clientIpFromRequest(request);
+  const allowed = await consumeEdgeRateLimit({
+    namespace: "public_explore_ip",
+    identifier: ip,
+    limit: 60,
+    windowSeconds: 300,
+  });
+  if (!allowed) {
+    return NextResponse.json(
+      { error: "Too many requests. Please try again shortly.", groups: [] },
+      { status: 429 },
+    );
+  }
+
   const { searchParams } = new URL(request.url);
   const requestedLimit = Number(searchParams.get("limit") ?? 24);
   const limit = Number.isFinite(requestedLimit)

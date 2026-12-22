@@ -8,6 +8,7 @@ import { rejectIfSuspended } from "@/lib/safety/suspended";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 const DISCOVER_MAX_LIMIT = 50;
+const DISCOVER_MAX_OFFSET = 1000;
 
 type CurrentProfile = {
   languages: string[] | null;
@@ -293,7 +294,7 @@ export async function GET(request: Request) {
     : DISCOVER_MAX_LIMIT;
   const requestedOffset = Number(searchParams.get("offset") ?? 0);
   const offset = Number.isFinite(requestedOffset)
-    ? Math.max(Math.trunc(requestedOffset), 0)
+    ? Math.min(Math.max(Math.trunc(requestedOffset), 0), DISCOVER_MAX_OFFSET)
     : 0;
 
   const [currentProfileResult, currentSportsResult, eligibilityResult, profilesResultV2] =

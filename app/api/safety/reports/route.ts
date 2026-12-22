@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { consumeEdgeRateLimit } from "@/lib/safety/rate-limit";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { validateReportInput } from "@/lib/safety/validation";
@@ -11,6 +12,9 @@ export async function POST(request: Request) {
   const { data: isSuspended, error: suspensionError } = await supabase.rpc("is_current_user_suspended");
   if (suspensionError) return NextResponse.json({ error: "Account status could not be verified." }, { status: 500 });
   if (isSuspended) return NextResponse.json({ error: "Account suspended." }, { status: 403 });
+
+  const allowed = await consumeEdgeRateLimit({ namespace: "safety_report_user", identifier: user.id, limit: 15, windowSeconds: 900 });
+  if (!allowed) return NextResponse.json({ error: "Report limit reached. Try again later." }, { status: 429 });
 
   const validation = validateReportInput(await request.json().catch(() => null));
   if (!validation.ok) return NextResponse.json({ error: validation.error }, { status: 400 });

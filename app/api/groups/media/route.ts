@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { groupPostImagePath } from "@/lib/groups/utils";
+import { isSafeStorageFileName } from "@/lib/safety/request-security";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
@@ -51,7 +52,7 @@ export async function DELETE(request: Request) {
     || segments[0] !== authData.user.id
     || !UUID_PATTERN.test(segments[0])
     || !UUID_PATTERN.test(segments[1])
-    || !segments[2]
+    || !isSafeStorageFileName(segments[2])
   ) {
     return NextResponse.json({ error: "Invalid cleanup target." }, { status: 400 });
   }

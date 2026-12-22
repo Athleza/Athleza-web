@@ -4,6 +4,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { sports } from "@/data/sports";
 import { GROUP_DESCRIPTION_MAX, GROUP_NAME_MAX } from "@/lib/groups/constants";
 import type { GroupPrivacy } from "@/lib/groups/types";
+import { isSafeStorageFileName } from "@/lib/safety/request-security";
+import { rejectIfSuspended } from "@/lib/safety/suspended";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
@@ -38,8 +40,7 @@ function validatedOwnedMediaPath(value: unknown, userId: string, groupId: string
   return segments.length === 3
     && segments[0] === userId
     && segments[1] === groupId
-    && Boolean(segments[2])
-    && !segments[2].includes("/")
+    && isSafeStorageFileName(segments[2])
     ? value
     : null;
 }
@@ -162,6 +163,8 @@ export async function DELETE(
   if (authError || !authData.user) {
     return NextResponse.json({ error: "Authentication required." }, { status: 401 });
   }
+  const suspendedDeleteResponse = await rejectIfSuspended(supabase);
+  if (suspendedDeleteResponse) return suspendedDeleteResponse;
 
   const { data: group, error: groupError } = await supabase
     .from("groups")
@@ -202,11 +205,11 @@ export async function DELETE(
   try {
     const admin = createSupabaseAdminClient();
     cleanupFailures = await sweepGroupMedia(admin, groupId);
-  } catch (error) {
+  } catch {
     cleanupFailures = [{
       bucket: "server-configuration",
       pathCount: 0,
-      message: error instanceof Error ? error.message : "Server configuration error.",
+      message: "Server storage cleanup is temporarily unavailable.",
     }];
   }
   if (cleanupFailures.length > 0) {
@@ -242,6 +245,8 @@ export async function PATCH(
   if (authError || !authData.user) {
     return NextResponse.json({ error: "Authentication required." }, { status: 401 });
   }
+  const suspendedPatchResponse = await rejectIfSuspended(supabase);
+  if (suspendedPatchResponse) return suspendedPatchResponse;
 
   const { data: groupData, error: groupError } = await supabase
     .from("groups")
@@ -360,9 +365,8 @@ export async function PATCH(
         const { error } = await admin.storage.from(media.bucket).remove([media.path]);
         if (error) failures.push({ ...media, message: error.message });
       }
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "Server configuration error.";
-      failures.push(...oldMedia.map((media) => ({ ...media, message })));
+    } catch {
+      failures.push(...oldMedia.map((media) => ({ ...media, message: "Server storage cleanup is temporarily unavailable." })));
     }
   }
 

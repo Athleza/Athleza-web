@@ -73,9 +73,9 @@ export async function DELETE(request: Request) {
   let admin;
   try {
     admin = createSupabaseAdminClient();
-  } catch (error) {
+  } catch {
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Server configuration error." },
+      { error: "Server configuration error." },
       { status: 500 },
     );
   }

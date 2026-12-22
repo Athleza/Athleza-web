@@ -4,6 +4,7 @@ import {
   cleanupOwnedStorage,
   deletionErrorText,
 } from "@/lib/account/deletion";
+import { consumeEdgeRateLimit } from "@/lib/safety/rate-limit";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
@@ -31,6 +32,16 @@ export async function DELETE(request: Request) {
   }
   if (isSuspended) {
     return NextResponse.json({ error: "Account suspended." }, { status: 403 });
+  }
+
+  const allowed = await consumeEdgeRateLimit({
+    namespace: "account_delete_user",
+    identifier: user.id,
+    limit: 5,
+    windowSeconds: 900,
+  });
+  if (!allowed) {
+    return NextResponse.json({ error: "Too many account deletion attempts. Please wait." }, { status: 429 });
   }
 
   const body = await request.json().catch(() => null) as { confirmation?: string } | null;

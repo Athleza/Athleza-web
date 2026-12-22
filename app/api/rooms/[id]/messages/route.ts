@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { DIRECT_MESSAGE_PAGE_SIZE } from "@/lib/messages/constants";
+import { consumeEdgeRateLimit } from "@/lib/safety/rate-limit";
 import { rejectIfSuspended } from "@/lib/safety/suspended";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { validateDirectMessage } from "@/lib/messages/validation";
@@ -23,6 +24,15 @@ export async function GET(
   }
   const suspendedResponse = await rejectIfSuspended(supabase);
   if (suspendedResponse) return suspendedResponse;
+  const messageAllowed = await consumeEdgeRateLimit({
+    namespace: "direct_message_user",
+    identifier: authData.user.id,
+    limit: 60,
+    windowSeconds: 300,
+  });
+  if (!messageAllowed) {
+    return NextResponse.json({ error: "You are sending messages too fast. Wait a moment and try again." }, { status: 429 });
+  }
 
   const { data: conversation } = await supabase
     .from("conversations")
@@ -94,7 +104,6 @@ export async function GET(
           status === 403
             ? "Conversation access denied."
             : "Read state could not be updated.",
-        code: markReadError.code,
       },
       { status },
     );
@@ -107,7 +116,6 @@ export async function GET(
     return NextResponse.json(
       {
         error: "Unread count could not be refreshed.",
-        code: unreadCountError.code,
       },
       { status: 500 },
     );
@@ -140,6 +148,15 @@ export async function POST(
   }
   const suspendedResponse = await rejectIfSuspended(supabase);
   if (suspendedResponse) return suspendedResponse;
+  const messageAllowed = await consumeEdgeRateLimit({
+    namespace: "direct_message_user",
+    identifier: authData.user.id,
+    limit: 60,
+    windowSeconds: 300,
+  });
+  if (!messageAllowed) {
+    return NextResponse.json({ error: "You are sending messages too fast. Wait a moment and try again." }, { status: 429 });
+  }
   let input: unknown;
   try {
     input = await request.json();

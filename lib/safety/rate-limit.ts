@@ -5,13 +5,42 @@ type Bucket = { count: number; resetAt: number };
 const buckets = new Map<string, Bucket>();
 const MAX_LOCAL_BUCKETS = 10_000;
 
+const VALID_IP_PATTERN = /^[0-9a-fA-F:.]{3,45}$/;
+
+function sanitizeIpCandidate(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const trimmed = value.trim();
+  if (!VALID_IP_PATTERN.test(trimmed)) return null;
+  return trimmed.toLowerCase();
+}
+
 export function clientIpFromRequest(request: Request): string {
+  // Prefer single-value edge/platform headers set by trusted proxies (not spoofable by clients).
+  const trustedSingleHeaders = [
+    "x-vercel-forwarded-for",
+    "cf-connecting-ip",
+    "fly-client-ip",
+    "x-real-ip",
+  ];
+  for (const header of trustedSingleHeaders) {
+    const raw = request.headers.get(header);
+    if (!raw) continue;
+    const parts = raw.split(",").map((part) => sanitizeIpCandidate(part)).filter(Boolean) as string[];
+    if (parts.length > 0) {
+      return parts[parts.length - 1];
+    }
+  }
+
+  // Fallback to rightmost valid IP in x-forwarded-for (appended by the edge proxy,
+  // preventing trivial client spoofing via prepending a random leftmost X-Forwarded-For).
   const forwarded = request.headers.get("x-forwarded-for");
   if (forwarded) {
-    const first = forwarded.split(",")[0]?.trim();
-    if (first) return first;
+    const parts = forwarded.split(",").map((part) => sanitizeIpCandidate(part)).filter(Boolean) as string[];
+    if (parts.length > 0) {
+      return parts[parts.length - 1];
+    }
   }
-  return request.headers.get("x-real-ip")?.trim() || "unknown";
+  return "unknown";
 }
 
 function consumeLocalLimit(key: string, limit: number, windowSeconds: number): boolean {

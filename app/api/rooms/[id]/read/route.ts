@@ -27,7 +27,6 @@ export async function POST(
     const status = error.code === "42501" ? 403 : 500;
     return NextResponse.json({
       error: status === 403 ? "Conversation access denied." : "Read state could not be updated.",
-      code: error.code,
     }, { status });
   }
   const { data: unreadCount, error: unreadCountError } = await supabase.rpc(
@@ -37,7 +36,6 @@ export async function POST(
     return NextResponse.json(
       {
         error: "Unread count could not be refreshed.",
-        code: unreadCountError.code,
       },
       { status: 500 },
     );
