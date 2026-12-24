@@ -54,6 +54,7 @@ export const arEngagement: EngagementMessages = {
     kind_session_created: "جلسة جديدة: {title}",
     kind_session_rsvp: "انضم {title} إلى {body}",
     kind_kudo_received: "منحك {title} شارة إيجابية",
+    kind_new_matching_group: "مجموعة جديدة مناسبة لك: {title} ({body})",
   },
   explore: {
     navLink: "استكشف",

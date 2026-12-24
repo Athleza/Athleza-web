@@ -23,6 +23,7 @@ import { InlineError } from "@/components/ui/inline-error";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { getSortedSports, translateSportName } from "@/lib/i18n";
+import { triggerEmailAlertDispatch } from "@/lib/email/client";
 import {
   buildGoogleCalendarUrl,
   buildSessionIcsContent,
@@ -183,6 +184,7 @@ export function SessionsPanel({
     setNotes("");
     setStartsAt(defaultDateTimeLocal());
     setShowCreate(false);
+    triggerEmailAlertDispatch();
     await loadSessions();
   }
 
@@ -197,6 +199,9 @@ export function SessionsPanel({
     if (rsvpError) {
       setError(rsvpError.message);
       return;
+    }
+    if (nextStatus !== "leave") {
+      triggerEmailAlertDispatch();
     }
     await loadSessions();
   }

@@ -54,6 +54,7 @@ export const faEngagement: EngagementMessages = {
     kind_session_created: "قرار تمرین جدید: {title}",
     kind_session_rsvp: "{title} در {body} ثبت حضور کرد",
     kind_kudo_received: "{title} برای شما نشان مثبت ثبت کرد",
+    kind_new_matching_group: "گروه جدید مناسب تو: {title} ({body})",
   },
   explore: {
     navLink: "گشت‌وگذار",

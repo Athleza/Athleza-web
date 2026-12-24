@@ -54,6 +54,7 @@ export const frEngagement: EngagementMessages = {
     kind_session_created: "Nouvelle séance : {title}",
     kind_session_rsvp: "{title} participe à {body}",
     kind_kudo_received: "{title} vous a laissé un badge positif",
+    kind_new_matching_group: "Nouveau groupe pour vous : {title} ({body})",
   },
   explore: {
     navLink: "Explorer",

@@ -54,6 +54,7 @@ export const zhEngagement: EngagementMessages = {
     kind_session_created: "新约练场次：{title}",
     kind_session_rsvp: "{title} 报名了 {body}",
     kind_kudo_received: "{title} 向你赠送了正面徽章",
+    kind_new_matching_group: "适合你的新群组：{title}（{body}）",
   },
   explore: {
     navLink: "探索",

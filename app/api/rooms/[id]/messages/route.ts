@@ -1,5 +1,6 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 
+import { dispatchPendingEmailAlerts } from "@/lib/email/dispatch";
 import { DIRECT_MESSAGE_PAGE_SIZE } from "@/lib/messages/constants";
 import { consumeEdgeRateLimit } from "@/lib/safety/rate-limit";
 import { rejectIfSuspended } from "@/lib/safety/suspended";
@@ -184,5 +185,11 @@ export async function POST(
         : "Message could not be sent.";
     return NextResponse.json({ error: message }, { status });
   }
+  after(async () => {
+    await dispatchPendingEmailAlerts(10).catch(() => {
+      // Non-blocking best-effort transactional email dispatch
+    });
+  });
+
   return NextResponse.json({ message: { ...data, read_at: null } }, { status: 201 });
 }

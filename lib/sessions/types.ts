@@ -49,7 +49,8 @@ export type AppNotification = {
     | "group_approved"
     | "session_created"
     | "session_rsvp"
-    | "kudo_received";
+    | "kudo_received"
+    | "new_matching_group";
   actor_id: string | null;
   title: string;
   body: string | null;

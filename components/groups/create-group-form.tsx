@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { InlineError } from "@/components/ui/inline-error";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { triggerEmailAlertDispatch } from "@/lib/email/client";
 import { GROUP_DESCRIPTION_MAX, GROUP_NAME_MAX } from "@/lib/groups/constants";
 import type { CreateGroupInput, Group } from "@/lib/groups/types";
 import { safeFileExtension, validateGroup, validateImage } from "@/lib/groups/utils";
@@ -127,6 +128,9 @@ export function CreateGroupForm() {
       return;
     }
     const group = data as Group;
+    if (form.privacy === "public") {
+      triggerEmailAlertDispatch();
+    }
     const uploaded: Array<{ bucket: string; path: string }> = [];
     try {
       const [avatarUpload, coverUpload] = await Promise.allSettled([

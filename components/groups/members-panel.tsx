@@ -9,6 +9,7 @@ import { useI18n } from "@/components/providers/i18n-provider";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { InlineError } from "@/components/ui/inline-error";
+import { triggerEmailAlertDispatch } from "@/lib/email/client";
 import { MEMBER_PAGE_SIZE } from "@/lib/groups/constants";
 import type { GroupMember, GroupRole, ProfileSummary } from "@/lib/groups/types";
 import { canManageMembers, initials } from "@/lib/groups/utils";
@@ -65,7 +66,10 @@ export function MembersPanel({
     if (actionError) { setError("The membership action could not be completed. Please try again."); return; }
     if (action === "remove") setMembers((current) => current.filter((item) => item.id !== member.id));
     else if (action === "reject") setMembers((current) => current.map((item) => item.id === member.id ? { ...item, status: "rejected" } : item));
-    else if (action === "approve") setMembers((current) => current.map((item) => item.id === member.id ? { ...item, status: "active" } : item));
+    else if (action === "approve") {
+      setMembers((current) => current.map((item) => item.id === member.id ? { ...item, status: "active" } : item));
+      triggerEmailAlertDispatch();
+    }
     else if (role) setMembers((current) => current.map((item) => item.id === member.id ? { ...item, role } : item));
   }
   async function transfer(member: GroupMember) {

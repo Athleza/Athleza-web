@@ -54,6 +54,7 @@ export const ptEngagement: EngagementMessages = {
     kind_session_created: "Nova sessão: {title}",
     kind_session_rsvp: "{title} confirmou presença em {body}",
     kind_kudo_received: "{title} enviou um selo positivo",
+    kind_new_matching_group: "Novo grupo para você: {title} ({body})",
   },
   explore: {
     navLink: "Explorar",

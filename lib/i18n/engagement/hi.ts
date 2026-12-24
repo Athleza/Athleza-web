@@ -54,6 +54,7 @@ export const hiEngagement: EngagementMessages = {
     kind_session_created: "नया सत्र: {title}",
     kind_session_rsvp: "{title} {body} में शामिल हुए",
     kind_kudo_received: "{title} ने आपको सकारात्मक बैज दिया",
+    kind_new_matching_group: "आपके लिए नया समूह: {title} ({body})",
   },
   explore: {
     navLink: "एक्सप्लोर",

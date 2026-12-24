@@ -19,6 +19,7 @@ import {
   translateSportName,
   translateTimePeriod,
 } from "@/lib/i18n";
+import { triggerEmailAlertDispatch } from "@/lib/email/client";
 import type { AthleteTrustSummary, KudoBadge } from "@/lib/sessions/types";
 import { safeStorageImageUrl } from "@/lib/supabase/storage-url";
 
@@ -355,6 +356,7 @@ export default function PublicPlayerPage() {
 
     setConnectionStatus("pending");
     setIsSendingRequest(false);
+    triggerEmailAlertDispatch();
   }
 
   async function handleRemoveConnection() {

@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 
 import { useI18n } from "@/components/providers/i18n-provider";
 import { useAuth } from "@/hooks/use-auth";
+import { triggerEmailAlertDispatch } from "@/lib/email/client";
 import { MEMBER_FALLBACK_NAME } from "@/lib/site-config";
 import { safeStorageImageUrl } from "@/lib/supabase/storage-url";
 
@@ -168,6 +169,9 @@ export default function ConnectionsPage() {
         setRequests((current) =>
             current.filter((request) => request.id !== requestId)
         );
+        if (newStatus === "accepted") {
+            triggerEmailAlertDispatch();
+        }
     }
 
     async function cancelSentRequest(requestId: string) {

@@ -54,6 +54,7 @@ export const esEngagement: EngagementMessages = {
     kind_session_created: "Nueva sesión: {title}",
     kind_session_rsvp: "{title} se apuntó a {body}",
     kind_kudo_received: "{title} te dio una insignia positiva",
+    kind_new_matching_group: "Nuevo grupo para ti: {title} ({body})",
   },
   explore: {
     navLink: "Explorar",

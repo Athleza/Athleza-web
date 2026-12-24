@@ -52,6 +52,7 @@ export const enEngagement = {
     kind_session_created: "New session: {title}",
     kind_session_rsvp: "{title} joined {body}",
     kind_kudo_received: "{title} gave you a positive badge",
+    kind_new_matching_group: "New matching group: {title} ({body})",
   },
   explore: {
     navLink: "Explore",
