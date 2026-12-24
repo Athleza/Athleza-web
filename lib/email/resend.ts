@@ -13,6 +13,16 @@ export type SendEmailResult =
   | { ok: false; unconfigured?: boolean; error: string };
 
 const DEFAULT_FROM = "Athleza <notifications@athleza.com>";
+const VALID_FROM_PATTERN =
+  /^(?:[^<>@\r\n]{1,100}\s+<[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}>|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})$/;
+
+export function resolveSafeFromAddress(raw: string | undefined): string {
+  const cleaned = raw?.trim().replace(/^["'`]+|["'`]+$/g, "").trim() ?? "";
+  if (cleaned && VALID_FROM_PATTERN.test(cleaned)) {
+    return cleaned;
+  }
+  return DEFAULT_FROM;
+}
 
 export function isEmailProviderConfigured(): boolean {
   return Boolean(process.env.RESEND_API_KEY?.trim());
@@ -30,7 +40,7 @@ export async function sendTransactionalEmail(
     };
   }
 
-  const from = process.env.EMAIL_FROM?.trim() || DEFAULT_FROM;
+  const from = resolveSafeFromAddress(process.env.EMAIL_FROM);
 
   try {
     const response = await fetch("https://api.resend.com/emails", {

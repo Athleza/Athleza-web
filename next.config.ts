@@ -53,7 +53,6 @@ function buildContentSecurityPolicy() {
     "https://tile.openstreetmap.org",
     "https://*.tile.openstreetmap.fr",
     "https://images.unsplash.com",
-    "https://cdn.jsdelivr.net",
   ];
 
   const scriptSrc = isProd
@@ -106,6 +105,12 @@ const nextConfig: NextConfig = {
           { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
           { key: "X-DNS-Prefetch-Control", value: "off" },
           { key: "Content-Security-Policy", value: csp },
+        ],
+      },
+      {
+        source: "/api/(.*)",
+        headers: [
+          { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
         ],
       },
     ];

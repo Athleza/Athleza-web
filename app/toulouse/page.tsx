@@ -66,7 +66,9 @@ export default function ToulousePage() {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(toulouseJsonLd) }}
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(toulouseJsonLd).replace(/</g, "\\u003c"),
+        }}
       />
       <ToulouseLandingClient />
     </>

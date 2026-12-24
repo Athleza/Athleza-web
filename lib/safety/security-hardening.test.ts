@@ -4,6 +4,15 @@ import { NextRequest } from "next/server";
 
 vi.mock("server-only", () => ({}));
 
+const mockGetUser = vi.fn();
+const mockRpc = vi.fn();
+vi.mock("@/lib/supabase/server", () => ({
+  createServerSupabaseClient: vi.fn(async () => ({
+    auth: { getUser: mockGetUser },
+    rpc: mockRpc,
+  })),
+}));
+
 import nextConfig from "@/next.config";
 import { proxy } from "@/proxy";
 import { validatedGroupPostImagePath } from "@/lib/groups/utils";
@@ -17,6 +26,7 @@ import {
 } from "@/lib/safety/request-security";
 import { GET as geoResolveGet } from "@/app/api/geo/resolve/route";
 import { DELETE as deleteGroupPost } from "@/app/api/groups/posts/[id]/route";
+import { resolveSafeFromAddress } from "@/lib/email/resend";
 
 describe("Security Hardening Verification Suite", () => {
   const originalEnv = { ...process.env };
@@ -25,6 +35,8 @@ describe("Security Hardening Verification Suite", () => {
     process.env.APP_URL = "https://athleza.com";
     process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_test_key";
+    mockGetUser.mockResolvedValue({ data: { user: { id: "11111111-1111-4111-8111-111111111111" } }, error: null });
+    mockRpc.mockResolvedValue({ data: false, error: null });
   });
 
   afterEach(() => {
@@ -126,6 +138,15 @@ describe("Security Hardening Verification Suite", () => {
       expect(clientIpFromRequest(vercelReq)).toBe("198.51.100.77");
     });
 
+    it("rejects unauthenticated requests to /api/geo/resolve with 401", async () => {
+      mockGetUser.mockResolvedValueOnce({ data: { user: null }, error: null });
+      const req = new Request("https://athleza.com/api/geo/resolve?city=Toulouse&country=France", {
+        headers: { "x-vercel-forwarded-for": "198.51.100.205" },
+      });
+      const res = await geoResolveGet(req);
+      expect(res.status).toBe(401);
+    });
+
     it("enforces rate limits on /api/geo/resolve and blocks flooding with 429", async () => {
       const ip = "198.51.100.201";
       let lastStatus = 200;
@@ -220,9 +241,27 @@ describe("Security Hardening Verification Suite", () => {
         expect(csp).toContain("frame-ancestors 'none'");
         expect(csp).toContain("upgrade-insecure-requests");
         expect(csp).not.toContain("'unsafe-eval'");
+        expect(csp).not.toContain("cdn.jsdelivr.net");
+
+        const apiRule = rules.find((r) => r.source === "/api/(.*)");
+        expect(apiRule).toBeDefined();
+        const apiHeaderMap = new Map(apiRule!.headers.map((h) => [h.key.toLowerCase(), h.value]));
+        expect(apiHeaderMap.get("cross-origin-resource-policy")).toBe("same-origin");
       } finally {
         (process.env as Record<string, string | undefined>).NODE_ENV = originalNodeEnv;
       }
+    });
+
+    it("falls back to safe default EMAIL_FROM if env contains invalid text, API key, or CRLF", () => {
+      expect(resolveSafeFromAddress(undefined)).toBe("Athleza <notifications@athleza.com>");
+      expect(resolveSafeFromAddress("re_1234567890abcdef")).toBe("Athleza <notifications@athleza.com>");
+      expect(resolveSafeFromAddress("Athleza <notifications@athleza.com>\r\nBcc: evil@attacker.com")).toBe(
+        "Athleza <notifications@athleza.com>",
+      );
+      expect(resolveSafeFromAddress(`"Athleza <notifications@athleza.com>"`)).toBe(
+        "Athleza <notifications@athleza.com>",
+      );
+      expect(resolveSafeFromAddress("hello@athleza.com")).toBe("hello@athleza.com");
     });
   });
 });

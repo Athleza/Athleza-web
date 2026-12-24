@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 
 import { resolveCityCoordinates } from "@/lib/geo/cities";
 import { clientIpFromRequest, consumeEdgeRateLimit } from "@/lib/safety/rate-limit";
+import { rejectIfSuspended } from "@/lib/safety/suspended";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 type GeoPointResult = { lat: number; lng: number; isApproximate: true };
 type ReverseCityResult = {
@@ -31,6 +33,14 @@ export async function GET(request: Request) {
       { status: 429 },
     );
   }
+
+  const supabase = await createServerSupabaseClient();
+  const { data: authData, error: authError } = await supabase.auth.getUser();
+  if (authError || !authData.user) {
+    return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+  }
+  const suspendedResponse = await rejectIfSuspended(supabase);
+  if (suspendedResponse) return suspendedResponse;
 
   const { searchParams } = new URL(request.url);
   const latParam = searchParams.get("lat");
