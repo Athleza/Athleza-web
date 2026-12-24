@@ -35,12 +35,13 @@ function easeInOutCubic(t: number) {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 }
 
-function sectionProgress(el: HTMLElement | null) {
+function sectionProgress(el: HTMLElement | null, topOffset = 0) {
   if (!el) return 0;
   const rect = el.getBoundingClientRect();
-  const scrollable = el.offsetHeight - window.innerHeight;
+  const viewportHeight = window.innerHeight - topOffset;
+  const scrollable = el.offsetHeight - viewportHeight;
   if (scrollable <= 0) return 0;
-  return clamp01(-rect.top / scrollable);
+  return clamp01((topOffset - rect.top) / scrollable);
 }
 
 export function AthlezaFlagshipLanding() {
@@ -143,32 +144,65 @@ export function AthlezaFlagshipLanding() {
     const videoEl = heroVideoRef.current;
 
     let videoReady = false;
+    let videoPrimed = false;
     let smoothHeroTime = 0.05;
     let lastDark = false;
     let lastChapter = 0;
     let lastConfirmed = false;
     let rafId = 0;
 
+    const primeVideoDecoder = () => {
+      if (!videoEl || videoPrimed) return;
+      videoPrimed = true;
+      const playPromise = videoEl.play();
+      if (playPromise && typeof playPromise.then === "function") {
+        playPromise
+          .then(() => {
+            videoEl.pause();
+            if (videoEl.currentTime < 0.05) {
+              try {
+                videoEl.currentTime = 0.05;
+              } catch {
+                // Ignore early seek before buffer
+              }
+            }
+          })
+          .catch(() => {
+            videoPrimed = false;
+          });
+      }
+    };
+
     const markVideoReady = () => {
-      videoReady = true;
       if (!videoEl) return;
+      videoReady = true;
       videoEl.pause();
       if (videoEl.currentTime < 0.05) {
         try {
           videoEl.currentTime = 0.05;
         } catch {
-          // Ignore early seek before metadata decode
+          // Ignore early seek before buffer
         }
       }
+      primeVideoDecoder();
     };
 
     if (videoEl) {
-      if (videoEl.readyState >= 1) {
+      if (videoEl.readyState >= 2) {
         markVideoReady();
+      } else {
+        videoEl.load();
       }
       videoEl.addEventListener("loadedmetadata", markVideoReady);
       videoEl.addEventListener("loadeddata", markVideoReady);
+      videoEl.addEventListener("canplay", markVideoReady);
     }
+
+    const handleFirstInteraction = () => {
+      primeVideoDecoder();
+    };
+    window.addEventListener("touchstart", handleFirstInteraction, { passive: true, once: true });
+    window.addEventListener("pointerdown", handleFirstInteraction, { passive: true, once: true });
 
     const tick = () => {
       const docHeight = document.documentElement.scrollHeight - window.innerHeight;
@@ -191,24 +225,32 @@ export function AthlezaFlagshipLanding() {
         setIsDarkNav(darkNow);
       }
 
-      // 1) Expanding Hero Frame + Scroll-Scrubbed Motion Film + Finale Session Card
-      const hp = sectionProgress(heroTrackRef.current);
-      const expandProg = reducedMotion ? 1 : easeOutCubic(clamp01(hp / 0.45));
+      // 1) Full-Height Hero Frame Expanding Smoothly in Width + Scroll-Scrubbed Motion Film
+      const hp = sectionProgress(heroTrackRef.current, 64);
+      const expandProg = reducedMotion ? 1 : easeOutCubic(clamp01(hp / 0.5));
       const isMobile = window.innerWidth < 768;
 
       if (heroFrameRef.current) {
-        const minScale = isMobile ? 0.92 : 0.86;
-        const maxRadius = isMobile ? 24 : 36;
-        heroFrameRef.current.style.transform = `scale(${(minScale + expandProg * (1 - minScale)).toFixed(4)})`;
-        heroFrameRef.current.style.borderRadius = `${((1 - expandProg) * maxRadius).toFixed(1)}px`;
+        const startInsetX = isMobile ? 3.5 : 6;
+        const startRadius = isMobile ? 22 : 30;
+        const insetX = (1 - expandProg) * startInsetX;
+        const radius = (1 - expandProg) * startRadius;
+        heroFrameRef.current.style.clipPath = `inset(0% ${insetX.toFixed(2)}% 0% ${insetX.toFixed(2)}% round ${radius.toFixed(1)}px)`;
       }
 
       if (videoEl) {
-        videoEl.style.transform = `scale(${(1.1 - expandProg * 0.03).toFixed(4)})`;
-        if (!reducedMotion && videoReady && videoEl.duration > 0) {
-          const targetHeroTime = clamp01(hp / 0.9) * Math.max(0.1, videoEl.duration - 0.08);
-          smoothHeroTime += (targetHeroTime - smoothHeroTime) * 0.22;
-          if (!videoEl.seeking && Math.abs(videoEl.currentTime - smoothHeroTime) > 0.035) {
+        videoEl.style.transform = `scale(${(1.09 - expandProg * 0.03).toFixed(4)})`;
+        if (
+          !reducedMotion &&
+          (videoReady || videoEl.readyState >= 2) &&
+          Number.isFinite(videoEl.duration) &&
+          videoEl.duration > 0
+        ) {
+          const minT = 0.05;
+          const maxT = Math.max(minT, videoEl.duration - 0.08);
+          const targetHeroTime = minT + clamp01(hp / 0.92) * (maxT - minT);
+          smoothHeroTime += (targetHeroTime - smoothHeroTime) * 0.24;
+          if (!videoEl.seeking && Math.abs(videoEl.currentTime - smoothHeroTime) > 0.03) {
             videoEl.currentTime = smoothHeroTime;
           }
         }
@@ -378,9 +420,12 @@ export function AthlezaFlagshipLanding() {
 
     return () => {
       window.cancelAnimationFrame(rafId);
+      window.removeEventListener("touchstart", handleFirstInteraction);
+      window.removeEventListener("pointerdown", handleFirstInteraction);
       if (videoEl) {
         videoEl.removeEventListener("loadedmetadata", markVideoReady);
         videoEl.removeEventListener("loadeddata", markVideoReady);
+        videoEl.removeEventListener("canplay", markVideoReady);
       }
     };
   }, [isRtl]);
@@ -539,24 +584,23 @@ export function AthlezaFlagshipLanding() {
           </div>
         </div>
 
-        {/* Sticky Scroll-Expanding Motion Film Stage */}
+        {/* Sticky Full-Height Hero Stage (sits cleanly below 64px navbar, expands smoothly in width) */}
         <div
           ref={heroTrackRef}
-          className="relative h-[195vh] md:h-[260vh]"
+          className="relative h-[220vh] md:h-[275vh]"
         >
-          <div className="sticky top-0 flex h-[100svh] w-full items-center justify-center overflow-hidden">
+          <div className="sticky top-16 flex h-[calc(100svh-4rem)] w-full items-center justify-center overflow-hidden">
             <div
               ref={heroFrameRef}
-              className="relative h-[100svh] w-screen overflow-hidden rounded-[24px] bg-[#04081A] shadow-[0_40px_100px_rgba(9,15,36,0.22)] will-change-transform md:rounded-[36px]"
-              style={{ transform: "scale(0.9)" }}
+              className="relative h-full w-full overflow-hidden bg-[#04081A] will-change-[clip-path]"
+              style={{ clipPath: "inset(0% 6% 0% 6% round 30px)" }}
             >
               <video
                 ref={heroVideoRef}
-                src="/videos/hero-motion.mp4#t=0.05"
-                poster="/images/landing/hero-poster.jpg"
+                src="/videos/hero-motion.mp4"
                 muted
                 playsInline
-                preload="metadata"
+                preload="auto"
                 className="h-full w-full object-cover will-change-transform"
                 style={{ transform: "scale(1.09)" }}
               />
