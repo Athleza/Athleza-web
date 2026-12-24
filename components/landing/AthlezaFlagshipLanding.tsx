@@ -248,8 +248,8 @@ export function AthlezaFlagshipLanding() {
         ) {
           const minT = 0.05;
           const maxT = Math.max(minT, videoEl.duration - 0.08);
-          const targetHeroTime = minT + clamp01(hp / 0.95) * (maxT - minT);
-          smoothHeroTime += (targetHeroTime - smoothHeroTime) * 0.15;
+          const targetHeroTime = minT + clamp01(hp / 0.94) * (maxT - minT);
+          smoothHeroTime += (targetHeroTime - smoothHeroTime) * 0.19;
           if (!videoEl.seeking && Math.abs(videoEl.currentTime - smoothHeroTime) > 0.025) {
             videoEl.currentTime = smoothHeroTime;
           }
@@ -587,7 +587,7 @@ export function AthlezaFlagshipLanding() {
         {/* Sticky Full-Height Hero Stage (sits cleanly below 64px navbar, expands smoothly in width) */}
         <div
           ref={heroTrackRef}
-          className="relative h-[300vh] md:h-[420vh]"
+          className="relative h-[260vh] md:h-[345vh]"
         >
           <div className="sticky top-16 flex h-[calc(100svh-4rem)] w-full items-center justify-center overflow-hidden">
             <div
