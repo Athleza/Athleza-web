@@ -10,12 +10,14 @@ import { cn } from "@/lib/utils";
 type LanguageSwitcherProps = {
   compact?: boolean;
   align?: "start" | "end";
+  tone?: "dark" | "light";
   className?: string;
 };
 
 export function LanguageSwitcher({
   compact = false,
   align = "end",
+  tone = "dark",
   className,
 }: LanguageSwitcherProps) {
   const { locale, messages, setLocale } = useI18n();
@@ -59,15 +61,25 @@ export function LanguageSwitcher({
         aria-label={`${messages.nav.languageLabel}: ${current.nativeName}`}
         onClick={() => setOpen((value) => !value)}
         className={cn(
-          "inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 text-xs font-medium text-slate-200 transition hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+          "inline-flex items-center gap-1.5 rounded-xl border text-xs font-medium transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+          tone === "light"
+            ? "border-slate-900/12 bg-slate-900/5 text-slate-800 hover:bg-slate-900/10"
+            : "border-white/10 bg-white/5 text-slate-200 hover:bg-white/10",
           compact ? "h-8 px-2.5" : "h-9 px-3",
         )}
       >
-        <Globe aria-hidden="true" className="size-3.5 text-lime-400" />
+        <Globe
+          aria-hidden="true"
+          className={cn("size-3.5", tone === "light" ? "text-lime-700" : "text-lime-400")}
+        />
         <span>{compact ? current.shortLabel : current.nativeName}</span>
         <ChevronDown
           aria-hidden="true"
-          className={cn("size-3 text-slate-400 transition-transform", open && "rotate-180")}
+          className={cn(
+            "size-3 transition-transform",
+            tone === "light" ? "text-slate-500" : "text-slate-400",
+            open && "rotate-180",
+          )}
         />
       </button>
 

@@ -18,7 +18,6 @@ export function RouteContentTransition({
 }) {
   const pathname = usePathname();
   const reducedMotion = useReducedMotion();
-  const duration = reducedMotion ? 0 : 0.09;
 
   return (
     <div
@@ -33,9 +32,13 @@ export function RouteContentTransition({
       <motion.div
         key={pathname}
         className="col-start-1 row-start-1 flex min-h-0 min-w-0 flex-col"
-        initial={reducedMotion ? false : { opacity: 0.94 }}
-        animate={{ opacity: 1 }}
-        transition={{ duration, ease: "easeOut" }}
+        initial={reducedMotion ? false : { opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={
+          reducedMotion
+            ? { duration: 0 }
+            : { duration: 0.22, ease: [0.22, 1, 0.36, 1] }
+        }
       >
         {children}
       </motion.div>
