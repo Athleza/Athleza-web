@@ -248,21 +248,21 @@ export function AthlezaFlagshipLanding() {
         ) {
           const minT = 0.05;
           const maxT = Math.max(minT, videoEl.duration - 0.08);
-          const targetHeroTime = minT + clamp01(hp / 0.92) * (maxT - minT);
-          smoothHeroTime += (targetHeroTime - smoothHeroTime) * 0.24;
-          if (!videoEl.seeking && Math.abs(videoEl.currentTime - smoothHeroTime) > 0.03) {
+          const targetHeroTime = minT + clamp01(hp / 0.95) * (maxT - minT);
+          smoothHeroTime += (targetHeroTime - smoothHeroTime) * 0.15;
+          if (!videoEl.seeking && Math.abs(videoEl.currentTime - smoothHeroTime) > 0.025) {
             videoEl.currentTime = smoothHeroTime;
           }
         }
       }
 
-      const leftAlpha = reducedMotion ? 1 : clamp01((hp - 0.54) / 0.24);
+      const leftAlpha = reducedMotion ? 1 : clamp01((hp - 0.62) / 0.22);
       if (heroHudLeftRef.current) {
         heroHudLeftRef.current.style.opacity = leftAlpha.toFixed(3);
         heroHudLeftRef.current.style.transform = `translate3d(0, ${((1 - leftAlpha) * 26).toFixed(1)}px, 0)`;
       }
 
-      const cardAlpha = reducedMotion ? 1 : easeOutCubic(clamp01((hp - 0.66) / 0.24));
+      const cardAlpha = reducedMotion ? 1 : easeOutCubic(clamp01((hp - 0.74) / 0.2));
       if (heroHudCardRef.current) {
         heroHudCardRef.current.style.opacity = cardAlpha.toFixed(3);
         const shiftX = isMobile ? 0 : (isRtl ? -1 : 1) * (1 - cardAlpha) * 42;
@@ -587,7 +587,7 @@ export function AthlezaFlagshipLanding() {
         {/* Sticky Full-Height Hero Stage (sits cleanly below 64px navbar, expands smoothly in width) */}
         <div
           ref={heroTrackRef}
-          className="relative h-[220vh] md:h-[275vh]"
+          className="relative h-[300vh] md:h-[420vh]"
         >
           <div className="sticky top-16 flex h-[calc(100svh-4rem)] w-full items-center justify-center overflow-hidden">
             <div
