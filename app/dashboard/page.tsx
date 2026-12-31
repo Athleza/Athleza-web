@@ -426,7 +426,7 @@ export default function DashboardPage() {
           allowedModes={["session_complete", "match_recap"]}
           initialConfig={{
             mode: "session_complete",
-            theme: "dark",
+            theme: "scene",
             sport: activeStorySession.sport,
             title: activeStorySession.title,
             location: activeStorySession.location_label,

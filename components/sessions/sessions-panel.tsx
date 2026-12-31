@@ -662,7 +662,7 @@ export function SessionsPanel({
                           allowedModes: ["session_complete", "match_recap"],
                           config: {
                             mode: "session_complete",
-                            theme: "dark",
+                            theme: "scene",
                             sport: session.sport,
                             title: session.title,
                             location: session.location_label,
@@ -819,7 +819,7 @@ export function SessionsPanel({
                               allowedModes: ["looking_for_more"],
                               config: {
                                 mode: "looking_for_more",
-                                theme: "dark",
+                                theme: "scene",
                                 sport: session.sport,
                                 title: session.title,
                                 location: session.location_label,

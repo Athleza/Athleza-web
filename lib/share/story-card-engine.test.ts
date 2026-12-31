@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  buildStoryCtaDomain,
   buildStoryFilename,
+  parseMatchScoreRows,
+  pickDefaultAthleteTrait,
+  pickSuggestedBackdrop,
   sanitizeCardText,
   wrapCanvasLines,
 } from "./story-card-engine";
@@ -14,11 +16,32 @@ describe("Story Card Studio engine helpers", () => {
     expect(sanitizeCardText(null)).toBe("");
   });
 
-  it("routes Toulouse story cards directly to athleza.com/toulouse", () => {
-    expect(buildStoryCtaDomain("Toulouse")).toBe("athleza.com/toulouse");
-    expect(buildStoryCtaDomain("Toulouse, France")).toBe("athleza.com/toulouse");
-    expect(buildStoryCtaDomain("Paris")).toBe("athleza.com");
-    expect(buildStoryCtaDomain("")).toBe("athleza.com");
+  it("picks positive sport-matched athlete traits without surveillance wording", () => {
+    expect(pickDefaultAthleteTrait("Padel", "session_complete")).toBe("COURT DOMINATOR");
+    expect(pickDefaultAthleteTrait("Running", "session_complete")).toBe("PACE SETTER");
+    expect(pickDefaultAthleteTrait("Football", "session_complete")).toBe("GAME CHANGER");
+    expect(pickDefaultAthleteTrait("Padel", "match_recap")).toBe("CLUTCH PLAYER");
+    expect(pickDefaultAthleteTrait("Running", "session_complete")).not.toContain("GPS");
+  });
+
+  it("suggests photorealistic sport and city-matched backdrops", () => {
+    expect(pickSuggestedBackdrop("Running", "Toulouse").id).toBe("toulouse-garonne-run");
+    expect(pickSuggestedBackdrop("Padel", "Toulouse").id).toBe("padel-court");
+    expect(pickSuggestedBackdrop("Football", "Toulouse").id).toBe("urban-foot5");
+    expect(pickSuggestedBackdrop("Cycling", "Toulouse").id).toBe("cycling-canal");
+    expect(pickSuggestedBackdrop("Swimming", "Paris").id).toBe("swimming-pool");
+  });
+
+  it("parses multi-set and single match scores cleanly into aligned rows", () => {
+    expect(parseMatchScoreRows("6-4 · 7-5")).toEqual({
+      teamAScores: ["6", "7"],
+      teamBScores: ["4", "5"],
+    });
+    expect(parseMatchScoreRows("5-3")).toEqual({
+      teamAScores: ["5"],
+      teamBScores: ["3"],
+    });
+    expect(parseMatchScoreRows("Victory!")).toBeNull();
   });
 
   it("produces safe, clean PNG filenames for all story modes", () => {
