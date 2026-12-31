@@ -158,8 +158,10 @@ export const PHOTO_FILTER_PRESETS: PhotoFilterPreset[] = [
   }),
 ];
 
-export const MAX_AVATAR_INPUT_BYTES = 25 * 1024 * 1024;
-export const MAX_SOURCE_DIMENSION = 12_000;
+export const MAX_AVATAR_INPUT_BYTES = 50 * 1024 * 1024;
+export const MAX_SOURCE_DIMENSION = 16_000;
+export const WORKING_MAX_DIMENSION = 1600;
+export const THUMB_MAX_DIMENSION = 180;
 
 export function clamp(value: number, min: number, max: number): number {
   if (!Number.isFinite(value)) return min;
@@ -339,7 +341,7 @@ export async function validateAvatarImageFile(
     return { ok: false, error: "Selected image file is empty." };
   }
   if (file.size > MAX_AVATAR_INPUT_BYTES) {
-    return { ok: false, error: "Selected photo must be smaller than 25 MB." };
+    return { ok: false, error: "Selected photo must be smaller than 50 MB." };
   }
   if (file.type === "image/svg+xml" || /\.svgz?$/i.test(file.name)) {
     return { ok: false, error: "SVG images are not supported for profile photos." };

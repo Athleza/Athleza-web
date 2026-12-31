@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Cropper from "react-easy-crop";
 import type { Area, Point } from "react-easy-crop";
 import {
+  Check,
   Circle,
   Contrast,
   Crop,
@@ -20,6 +21,7 @@ import {
   Square,
   Undo2,
   Wand2,
+  X,
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
@@ -34,6 +36,8 @@ import {
   hasAnyAdjustment,
   MAX_SOURCE_DIMENSION,
   PHOTO_FILTER_PRESETS,
+  THUMB_MAX_DIMENSION,
+  WORKING_MAX_DIMENSION,
   type PhotoAdjustments,
   type PhotoFilterPreset,
   type RingStyleId,
@@ -47,7 +51,7 @@ type AvatarEditorModalProps = {
   onSave: (file: File) => Promise<void>;
 };
 
-type EditorTab = "frame" | "filters" | "light" | "effects";
+type EditorTab = "filters" | "light" | "effects" | "frame";
 
 type EditorSnapshot = {
   baseRotation: number;
@@ -66,12 +70,12 @@ type StudioCopy = {
   tabLight: string;
   tabEffects: string;
   autoEnhance: string;
-  compareHold: string;
+  compareTitle: string;
   originalBadge: string;
   undo: string;
   redo: string;
-  shapeCircle: string;
-  shapeSquare: string;
+  resetShort: string;
+  preparingPhoto: string;
   intensity: string;
   exposure: string;
   brightness: string;
@@ -93,25 +97,24 @@ type StudioCopy = {
   ringMidnight: string;
   ringGold: string;
   ringWhite: string;
-  privacyBadge: string;
-  doubleTapResetHint: string;
+  resetValueHint: string;
 };
 
 function getStudioCopy(locale: string): StudioCopy {
   if (locale === "fr") {
     return {
-      tabFrame: "Cadrage",
+      tabFrame: "Cadre",
       tabFilters: "Filtres",
-      tabLight: "Lumière & Couleur",
+      tabLight: "Lumière",
       tabEffects: "Effets",
       autoEnhance: "Auto",
-      compareHold: "Maintenir : Avant",
+      compareTitle: "Maintenir : Original",
       originalBadge: "ORIGINAL",
       undo: "Annuler",
       redo: "Rétablir",
-      shapeCircle: "Cercle",
-      shapeSquare: "Carré",
-      intensity: "Intensité du filtre",
+      resetShort: "Reset",
+      preparingPhoto: "Préparation de la photo…",
+      intensity: "Intensité",
       exposure: "Exposition",
       brightness: "Luminosité",
       contrast: "Contraste",
@@ -127,68 +130,66 @@ function getStudioCopy(locale: string): StudioCopy {
       grain: "Grain film",
       ringTitle: "Anneau de profil",
       ringNone: "Aucun",
-      ringLime: "Athleza Lime",
+      ringLime: "Lime",
       ringNeon: "Néon",
-      ringMidnight: "Minuit",
+      ringMidnight: "Sombre",
       ringGold: "Or",
       ringWhite: "Blanc",
-      privacyBadge: "EXIF & GPS supprimés automatiquement",
-      doubleTapResetHint: "Touchez une valeur pour la remettre à 0",
+      resetValueHint: "Touchez une valeur pour la remettre à 0",
     };
   }
 
   if (locale === "fa") {
     return {
       tabFrame: "کادر",
-      tabFilters: "فیلترها",
+      tabFilters: "فیلتر",
       tabLight: "نور و رنگ",
-      tabEffects: "افکت‌ها",
-      autoEnhance: "بهبود خودکار",
-      compareHold: "نگه‌دار: قبل/بعد",
+      tabEffects: "افکت",
+      autoEnhance: "خودکار",
+      compareTitle: "مقایسه با عکس اصلی",
       originalBadge: "عکس اصلی",
       undo: "برگشت",
       redo: "جلو",
-      shapeCircle: "دایره",
-      shapeSquare: "مربع",
+      resetShort: "ریست",
+      preparingPhoto: "در حال آماده‌سازی عکس باکیفیت…",
       intensity: "شدت فیلتر",
-      exposure: "نوردهی (Exposure)",
+      exposure: "نوردهی",
       brightness: "روشنایی",
       contrast: "کنتراست",
       highlights: "نقاط روشن",
       shadows: "سایه‌ها",
       saturation: "اشباع رنگ",
-      vibrance: "طراوت رنگ (Vibrance)",
+      vibrance: "طراوت رنگ",
       warmth: "گرمای رنگ",
-      tint: "ته‌رنگ (Tint)",
-      sharpness: "وضوح (Sharpness)",
-      vignette: "تیرگی حاشیه (Vignette)",
-      fade: "حالت مات (Fade)",
-      grain: "بافت فیلم (Grain)",
-      ringTitle: "قاب دور پروفایل",
-      ringNone: "بدون قاب",
-      ringLime: "سبز Athleza",
+      tint: "ته‌رنگ",
+      sharpness: "وضوح",
+      vignette: "حاشیه تیره",
+      fade: "مات",
+      grain: "بافت فیلم",
+      ringTitle: "قاب دور عکس",
+      ringNone: "هیچ",
+      ringLime: "سبز",
       ringNeon: "نئون",
       ringMidnight: "تیره",
       ringGold: "طلایی",
       ringWhite: "سفید",
-      privacyBadge: "اطلاعات GPS و EXIF عکس خودکار پاک می‌شود",
-      doubleTapResetHint: "برای صفر کردن هر اسلایدر روی عددش کلیک کن",
+      resetValueHint: "برای صفر کردن هر تنظیم روی عددش بزن",
     };
   }
 
   return {
-    tabFrame: "Frame",
+    tabFrame: "Crop",
     tabFilters: "Filters",
-    tabLight: "Light & Color",
+    tabLight: "Adjust",
     tabEffects: "Effects",
     autoEnhance: "Auto",
-    compareHold: "Hold: Before",
+    compareTitle: "Hold to compare original",
     originalBadge: "ORIGINAL",
     undo: "Undo",
     redo: "Redo",
-    shapeCircle: "Circle",
-    shapeSquare: "Square",
-    intensity: "Filter intensity",
+    resetShort: "Reset",
+    preparingPhoto: "Optimizing photo for smooth editing…",
+    intensity: "Intensity",
     exposure: "Exposure",
     brightness: "Brightness",
     contrast: "Contrast",
@@ -204,17 +205,16 @@ function getStudioCopy(locale: string): StudioCopy {
     grain: "Film grain",
     ringTitle: "Profile ring",
     ringNone: "None",
-    ringLime: "Athleza Lime",
+    ringLime: "Lime",
     ringNeon: "Neon",
-    ringMidnight: "Midnight",
+    ringMidnight: "Dark",
     ringGold: "Gold",
     ringWhite: "White",
-    privacyBadge: "EXIF & GPS metadata stripped automatically",
-    doubleTapResetHint: "Click any slider value to reset it to 0",
+    resetValueHint: "Tap any number to reset it to 0",
   };
 }
 
-function loadImage(src: string) {
+function loadImageElement(src: string) {
   return new Promise<HTMLImageElement>((resolve, reject) => {
     const img = new window.Image();
     img.crossOrigin = "anonymous";
@@ -233,16 +233,18 @@ function loadImage(src: string) {
   });
 }
 
-async function createFlippedBlobUrl(
-  imageSource: string,
-  flipX: boolean,
-  flipY: boolean,
+async function canvasToJpegUrl(
+  source: CanvasImageSource,
+  srcW: number,
+  srcH: number,
+  maxSide: number,
+  quality: number,
+  flipX = false,
+  flipY = false,
 ): Promise<string> {
-  const image = await loadImage(imageSource);
-  const maxSide = 2400;
-  const scale = Math.min(1, maxSide / Math.max(image.naturalWidth, image.naturalHeight));
-  const width = Math.max(1, Math.round(image.naturalWidth * scale));
-  const height = Math.max(1, Math.round(image.naturalHeight * scale));
+  const scale = Math.min(1, maxSide / Math.max(1, srcW, srcH));
+  const width = Math.max(1, Math.round(srcW * scale));
+  const height = Math.max(1, Math.round(srcH * scale));
 
   const canvas = document.createElement("canvas");
   canvas.width = width;
@@ -250,19 +252,57 @@ async function createFlippedBlobUrl(
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Image editing is not supported.");
 
-  ctx.translate(flipX ? width : 0, flipY ? height : 0);
-  ctx.scale(flipX ? -1 : 1, flipY ? -1 : 1);
-  ctx.drawImage(image, 0, 0, width, height);
+  if (flipX || flipY) {
+    ctx.translate(flipX ? width : 0, flipY ? height : 0);
+    ctx.scale(flipX ? -1 : 1, flipY ? -1 : 1);
+  }
+  ctx.drawImage(source, 0, 0, width, height);
 
   const blob = await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(
       (result) => (result ? resolve(result) : reject(new Error("Could not process image."))),
       "image/jpeg",
-      0.95,
+      quality,
     );
   });
 
+  // Explicitly release canvas backing memory on iOS Safari.
+  canvas.width = 0;
+  canvas.height = 0;
+
   return URL.createObjectURL(blob);
+}
+
+/**
+ * Downscales any huge (e.g. 48MP / 30MB iPhone) source image once into a crisp
+ * 1600px working copy + tiny 180px filter thumbnail so mobile Safari never runs
+ * out of memory or freezes while editing.
+ */
+async function prepareMobileSafeAssets(
+  imageSource: string,
+  flipX: boolean,
+  flipY: boolean,
+): Promise<{ workingUrl: string; thumbUrl: string }> {
+  const img = await loadImageElement(imageSource);
+  const workingUrl = await canvasToJpegUrl(
+    img,
+    img.naturalWidth,
+    img.naturalHeight,
+    WORKING_MAX_DIMENSION,
+    0.92,
+    flipX,
+    flipY,
+  );
+  const thumbUrl = await canvasToJpegUrl(
+    img,
+    img.naturalWidth,
+    img.naturalHeight,
+    THUMB_MAX_DIMENSION,
+    0.78,
+    flipX,
+    flipY,
+  );
+  return { workingUrl, thumbUrl };
 }
 
 async function renderProEditedAvatarFile(params: {
@@ -272,14 +312,15 @@ async function renderProEditedAvatarFile(params: {
   adjustments: PhotoAdjustments;
   ringStyle: RingStyleId;
 }): Promise<File> {
-  const image = await loadImage(params.workingSource);
+  const image = await loadImageElement(params.workingSource);
   const rotRad = (params.rotation * Math.PI) / 180;
   const cos = Math.abs(Math.cos(rotRad));
   const sin = Math.abs(Math.sin(rotRad));
   const bBoxWidth = cos * image.naturalWidth + sin * image.naturalHeight;
   const bBoxHeight = sin * image.naturalWidth + cos * image.naturalHeight;
 
-  const safeScale = Math.min(1, 2400 / Math.max(bBoxWidth, bBoxHeight));
+  // Keep intermediate rotated canvas well under iOS Safari's 16.7MP canvas cap.
+  const safeScale = Math.min(1, 1800 / Math.max(1, bBoxWidth, bBoxHeight));
   const rotCanvas = document.createElement("canvas");
   rotCanvas.width = Math.max(1, Math.round(bBoxWidth * safeScale));
   rotCanvas.height = Math.max(1, Math.round(bBoxHeight * safeScale));
@@ -292,7 +333,7 @@ async function renderProEditedAvatarFile(params: {
   rotCtx.scale(safeScale, safeScale);
   rotCtx.drawImage(image, -image.naturalWidth / 2, -image.naturalHeight / 2);
 
-  const outputSize = 1024;
+  const outputSize = 800;
   const outCanvas = document.createElement("canvas");
   outCanvas.width = outputSize;
   outCanvas.height = outputSize;
@@ -313,6 +354,10 @@ async function renderProEditedAvatarFile(params: {
     outputSize,
   );
 
+  // Free rotated canvas immediately before pixel processing.
+  rotCanvas.width = 0;
+  rotCanvas.height = 0;
+
   if (hasAnyAdjustment(params.adjustments)) {
     const frame = outCtx.getImageData(0, 0, outputSize, outputSize);
     applyPixelPipeline(frame.data, outputSize, outputSize, params.adjustments);
@@ -325,9 +370,12 @@ async function renderProEditedAvatarFile(params: {
     outCanvas.toBlob(
       (result) => (result ? resolve(result) : reject(new Error("The edited image could not be created."))),
       "image/jpeg",
-      0.92,
+      0.9,
     );
   });
+
+  outCanvas.width = 0;
+  outCanvas.height = 0;
 
   return new File([blob], "avatar.jpg", { type: "image/jpeg" });
 }
@@ -353,15 +401,16 @@ function SliderControl({
 }) {
   const display = value > 0 && min < 0 ? `+${value}${suffix}` : `${value}${suffix}`;
   return (
-    <div>
-      <div className="mb-1 flex items-center justify-between text-xs">
-        <span className="text-slate-300">{label}</span>
+    <div className="space-y-1">
+      <div className="flex items-center justify-between gap-2 text-xs">
+        <span className="truncate font-medium text-slate-200">{label}</span>
         <button
           type="button"
           onClick={onReset}
-          title="Reset to 0"
-          className={`font-mono transition ${
-            value !== 0 ? "text-lime-300 hover:text-lime-200" : "text-slate-500 hover:text-slate-300"
+          className={`shrink-0 rounded-md px-1.5 py-0.5 font-mono text-[11px] transition ${
+            value !== 0
+              ? "bg-lime-400/15 text-lime-300"
+              : "text-slate-500 hover:text-slate-300"
           }`}
         >
           {display}
@@ -375,7 +424,7 @@ function SliderControl({
         step={step}
         value={value}
         onChange={(event) => onChange(Number(event.target.value))}
-        className="w-full accent-lime-400"
+        className="h-6 w-full cursor-pointer accent-lime-400"
       />
     </div>
   );
@@ -410,7 +459,6 @@ export function AvatarEditorModal({
   const [activeTab, setActiveTab] = useState<EditorTab>("filters");
   const [comparingOriginal, setComparingOriginal] = useState(false);
 
-  // Undo / Redo atomic history stack
   const [historyState, setHistoryState] = useState<{
     items: EditorSnapshot[];
     index: number;
@@ -418,7 +466,11 @@ export function AvatarEditorModal({
   const current = historyState.items[historyState.index] ?? INITIAL_SNAPSHOT;
 
   const [croppedAreaPixels, setCroppedAreaPixels] = useState<Area | null>(null);
-  const [flipped, setFlipped] = useState<{ key: string; url: string } | null>(null);
+  const [prepared, setPrepared] = useState<{
+    key: string;
+    workingUrl: string;
+    thumbUrl: string;
+  } | null>(null);
   const [isProcessing, setIsProcessing] = useState(false);
   const [localError, setLocalError] = useState("");
   const sliderCommitTimer = useRef<number | null>(null);
@@ -448,39 +500,55 @@ export function AvatarEditorModal({
     };
   }, []);
 
+  // Lock background page scroll while modal is open on mobile.
+  useEffect(() => {
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, []);
+
   const totalRotation = current.baseRotation + current.tilt;
-  const flipKey = `${current.flipX}-${current.flipY}-${imageSource}`;
-  const workingSource =
-    current.flipX || current.flipY
-      ? flipped?.key === flipKey
-        ? flipped.url
-        : imageSource
-      : imageSource;
+  const assetKey = `${current.flipX}-${current.flipY}-${imageSource}`;
 
   useEffect(() => {
-    if (!current.flipX && !current.flipY) return;
-
     let cancelled = false;
-    let createdUrl: string | null = null;
+    let createdWorking: string | null = null;
+    let createdThumb: string | null = null;
 
-    void createFlippedBlobUrl(imageSource, current.flipX, current.flipY)
-      .then((url) => {
+    void prepareMobileSafeAssets(imageSource, current.flipX, current.flipY)
+      .then(({ workingUrl, thumbUrl }) => {
         if (cancelled) {
-          URL.revokeObjectURL(url);
+          URL.revokeObjectURL(workingUrl);
+          URL.revokeObjectURL(thumbUrl);
           return;
         }
-        createdUrl = url;
-        setFlipped({ key: flipKey, url });
+        createdWorking = workingUrl;
+        createdThumb = thumbUrl;
+        setPrepared({ key: assetKey, workingUrl, thumbUrl });
+        setLocalError("");
       })
-      .catch(() => {
-        if (!cancelled) setLocalError("Could not flip this image.");
+      .catch((err) => {
+        if (!cancelled) {
+          setLocalError(
+            err instanceof Error
+              ? err.message
+              : "Could not open this photo. Try a JPEG or PNG photo.",
+          );
+        }
       });
 
     return () => {
       cancelled = true;
-      if (createdUrl) URL.revokeObjectURL(createdUrl);
+      if (createdWorking) URL.revokeObjectURL(createdWorking);
+      if (createdThumb) URL.revokeObjectURL(createdThumb);
     };
-  }, [current.flipX, current.flipY, flipKey, imageSource]);
+  }, [assetKey, current.flipX, current.flipY, imageSource]);
+
+  const isPreparingAssets = prepared?.key !== assetKey && !localError;
+  const workingSource = prepared?.key === assetKey ? prepared.workingUrl : null;
+  const thumbSource = prepared?.key === assetKey ? prepared.thumbUrl : null;
 
   const previewFilter = useMemo(() => {
     if (comparingOriginal) return "none";
@@ -498,11 +566,11 @@ export function AvatarEditorModal({
 
   const ringPreviewBorder = useMemo(() => {
     if (comparingOriginal || current.ringStyle === "none") return "";
-    if (current.ringStyle === "lime") return "ring-[5px] ring-inset ring-[#C1EE69]";
-    if (current.ringStyle === "neon") return "ring-[5px] ring-inset ring-emerald-400";
-    if (current.ringStyle === "gold") return "ring-[5px] ring-inset ring-amber-400";
-    if (current.ringStyle === "midnight") return "ring-[5px] ring-inset ring-slate-900";
-    return "ring-[5px] ring-inset ring-white/90";
+    if (current.ringStyle === "lime") return "ring-[4px] ring-inset ring-[#C1EE69]";
+    if (current.ringStyle === "neon") return "ring-[4px] ring-inset ring-emerald-400";
+    if (current.ringStyle === "gold") return "ring-[4px] ring-inset ring-amber-400";
+    if (current.ringStyle === "midnight") return "ring-[4px] ring-inset ring-slate-900";
+    return "ring-[4px] ring-inset ring-white/90";
   }, [comparingOriginal, current.ringStyle]);
 
   function applyPreset(preset: PhotoFilterPreset, intensity = 100) {
@@ -563,8 +631,8 @@ export function AvatarEditorModal({
   }
 
   async function handleSaveClick() {
-    if (!croppedAreaPixels) {
-      setLocalError("Please wait for the photo to load or adjust the framing.");
+    if (!workingSource || !croppedAreaPixels) {
+      setLocalError("Please wait a moment for the photo to finish preparing.");
       return;
     }
 
@@ -590,7 +658,7 @@ export function AvatarEditorModal({
   }
 
   const displayError = localError || statusMessage;
-  const busy = isUploading || isProcessing;
+  const busy = isUploading || isProcessing || isPreparingAssets;
   const canUndo = historyState.index > 0;
   const canRedo = historyState.index < historyState.items.length - 1;
 
@@ -607,27 +675,35 @@ export function AvatarEditorModal({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Edit profile photo"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-2.5 backdrop-blur-md sm:p-5"
+      aria-label={t.editorTitle}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/95 lg:p-6"
     >
-      <div className="flex max-h-[95vh] w-full max-w-5xl flex-col overflow-hidden rounded-3xl border border-white/12 bg-slate-950 text-white shadow-2xl">
-        {/* Studio Header */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-4 py-3.5 sm:px-6">
-          <div>
-            <h2 className="text-lg font-bold tracking-tight sm:text-xl">{t.editorTitle}</h2>
-            <p className="mt-0.5 text-[11px] text-slate-400">{studio.privacyBadge}</p>
-          </div>
+      {/* Full-screen native app layout on mobile, centered studio card on desktop */}
+      <div className="flex h-dvh w-full flex-col overflow-hidden bg-slate-950 text-white lg:h-[88vh] lg:max-h-[820px] lg:max-w-5xl lg:rounded-3xl lg:border lg:border-white/12 lg:shadow-2xl">
+        {/* Compact Single-Row Top Bar (Cancel | Quick Tools | Save) */}
+        <header className="flex shrink-0 items-center justify-between gap-2 border-b border-white/10 px-3 py-2.5 sm:px-5">
+          <button
+            type="button"
+            disabled={isUploading || isProcessing}
+            onClick={onCancel}
+            aria-label={messages.common.cancel}
+            className="inline-flex h-9 items-center gap-1 rounded-xl border border-white/10 px-2.5 text-xs font-medium text-slate-300 transition hover:bg-white/10 disabled:opacity-40"
+          >
+            <X className="size-4 shrink-0" aria-hidden="true" />
+            <span className="hidden sm:inline">{messages.common.cancel}</span>
+          </button>
 
-          <div className="flex flex-wrap items-center gap-1.5">
+          {/* Centered icon-only quick actions so text NEVER wraps or overlaps on phones */}
+          <div className="flex items-center gap-1">
             <button
               type="button"
               onClick={handleUndo}
               disabled={!canUndo || busy}
               title={studio.undo}
               aria-label={studio.undo}
-              className="inline-flex items-center justify-center rounded-xl border border-white/10 p-2 text-slate-200 transition hover:bg-white/10 disabled:opacity-35"
+              className="grid size-9 place-items-center rounded-xl text-slate-200 transition hover:bg-white/10 disabled:opacity-30"
             >
-              <Undo2 className="h-4 w-4" />
+              <Undo2 className="size-4" />
             </button>
             <button
               type="button"
@@ -635,163 +711,177 @@ export function AvatarEditorModal({
               disabled={!canRedo || busy}
               title={studio.redo}
               aria-label={studio.redo}
-              className="inline-flex items-center justify-center rounded-xl border border-white/10 p-2 text-slate-200 transition hover:bg-white/10 disabled:opacity-35"
+              className="grid size-9 place-items-center rounded-xl text-slate-200 transition hover:bg-white/10 disabled:opacity-30"
             >
-              <Redo2 className="h-4 w-4" />
+              <Redo2 className="size-4" />
             </button>
             <button
               type="button"
               onClick={() => applyPreset(PHOTO_FILTER_PRESETS[1], 100)}
               disabled={busy}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-lime-400/35 bg-lime-400/12 px-3 py-1.5 text-xs font-semibold text-lime-300 transition hover:bg-lime-400/20 disabled:opacity-50"
+              title={studio.autoEnhance}
+              aria-label={studio.autoEnhance}
+              className="inline-flex h-9 items-center gap-1 rounded-xl border border-lime-400/30 bg-lime-400/12 px-2.5 text-xs font-semibold text-lime-300 transition hover:bg-lime-400/20 disabled:opacity-40"
             >
-              <Wand2 className="h-3.5 w-3.5" />
-              {studio.autoEnhance}
+              <Wand2 className="size-3.5 shrink-0" />
+              <span className="hidden xs:inline sm:inline">{studio.autoEnhance}</span>
             </button>
             <button
               type="button"
+              title={studio.compareTitle}
+              aria-label={studio.compareTitle}
               onPointerDown={() => setComparingOriginal(true)}
               onPointerUp={() => setComparingOriginal(false)}
               onPointerLeave={() => setComparingOriginal(false)}
               onPointerCancel={() => setComparingOriginal(false)}
-              className="inline-flex select-none items-center gap-1.5 rounded-xl border border-white/12 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-white/10 active:bg-lime-400 active:text-slate-950"
+              className="grid size-9 select-none place-items-center rounded-xl text-slate-200 transition hover:bg-white/10 active:bg-lime-400 active:text-slate-950"
             >
-              <Eye className="h-3.5 w-3.5" />
-              {studio.compareHold}
+              <Eye className="size-4" />
             </button>
             <button
               type="button"
               onClick={resetAll}
               disabled={busy}
-              className="rounded-xl border border-white/10 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:bg-white/5 disabled:opacity-50"
+              className="h-9 rounded-xl px-2 text-xs font-medium text-slate-400 transition hover:bg-white/10 hover:text-white disabled:opacity-40"
             >
-              {t.resetAll}
+              {studio.resetShort}
             </button>
           </div>
-        </div>
 
-        {/* Main Studio Workspace */}
-        <div className="grid min-h-0 flex-1 gap-4 overflow-y-auto p-4 lg:grid-cols-[1.2fr_1fr] lg:overflow-hidden sm:p-5">
-          {/* Left Canvas Stage */}
-          <div className="flex flex-col">
-            <div className="relative h-[300px] overflow-hidden rounded-2xl border border-white/12 bg-black sm:h-[420px]">
-              <Cropper
-                image={workingSource}
-                crop={crop}
-                zoom={zoom}
-                rotation={totalRotation}
-                minZoom={1}
-                maxZoom={6}
-                zoomSpeed={0.35}
-                aspect={1}
-                cropShape={cropShape}
-                showGrid={showGrid}
-                style={{ mediaStyle: { filter: previewFilter } }}
-                onCropChange={setCrop}
-                onZoomChange={setZoom}
-                onCropComplete={(_, croppedPixels) => setCroppedAreaPixels(croppedPixels)}
-              />
+          <button
+            type="button"
+            disabled={busy || !workingSource}
+            onClick={() => void handleSaveClick()}
+            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-[#C1EE69] px-3.5 text-xs font-extrabold text-[#07120A] transition hover:bg-[#d2f58a] disabled:cursor-not-allowed disabled:opacity-45"
+          >
+            <Check className="size-4 shrink-0" aria-hidden="true" />
+            <span>{busy ? "…" : t.savePhoto}</span>
+          </button>
+        </header>
 
-              {/* Non-blocking visual vignette preview */}
-              {vignettePreviewStyle && (
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-0"
-                  style={vignettePreviewStyle}
-                />
-              )}
-
-              {/* Subtle ring indicator when ring frame is selected */}
-              {ringPreviewBorder && (
-                <div
-                  aria-hidden="true"
-                  className={`pointer-events-none absolute inset-0 m-auto aspect-square h-[min(78%,310px)] rounded-full ${ringPreviewBorder}`}
-                />
-              )}
-
-              {comparingOriginal && (
-                <span className="pointer-events-none absolute top-3 start-3 rounded-full bg-black/80 px-3 py-1 text-[11px] font-bold tracking-wider text-lime-300 backdrop-blur">
-                  {studio.originalBadge}
-                </span>
+        {/* Body: Stacked clean mobile flex (Stage fixed + Panel scrollable) / 2-column desktop */}
+        <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[1.15fr_1fr]">
+          {/* Photo Stage */}
+          <div className="flex shrink-0 flex-col border-b border-white/10 bg-black p-3 lg:border-e lg:border-b-0 lg:p-5">
+            <div className="relative h-[230px] w-full overflow-hidden rounded-2xl bg-slate-950 sm:h-[290px] lg:h-full lg:min-h-[380px]">
+              {workingSource ? (
+                <>
+                  <Cropper
+                    image={workingSource}
+                    crop={crop}
+                    zoom={zoom}
+                    rotation={totalRotation}
+                    minZoom={1}
+                    maxZoom={6}
+                    zoomSpeed={0.35}
+                    aspect={1}
+                    cropShape={cropShape}
+                    showGrid={showGrid}
+                    style={{ mediaStyle: { filter: previewFilter } }}
+                    onCropChange={setCrop}
+                    onZoomChange={setZoom}
+                    onCropComplete={(_, croppedPixels) => setCroppedAreaPixels(croppedPixels)}
+                  />
+                  {vignettePreviewStyle && (
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0"
+                      style={vignettePreviewStyle}
+                    />
+                  )}
+                  {ringPreviewBorder && (
+                    <div
+                      aria-hidden="true"
+                      className={`pointer-events-none absolute inset-0 m-auto aspect-square h-[min(78%,220px)] rounded-full sm:h-[min(78%,270px)] ${ringPreviewBorder}`}
+                    />
+                  )}
+                  {comparingOriginal && (
+                    <span className="pointer-events-none absolute top-2.5 start-2.5 rounded-full bg-black/80 px-2.5 py-1 text-[10px] font-bold tracking-wider text-[#C1EE69]">
+                      {studio.originalBadge}
+                    </span>
+                  )}
+                </>
+              ) : (
+                <div className="grid h-full place-items-center p-4 text-center">
+                  <p className="animate-pulse text-xs text-slate-400">
+                    {displayError || studio.preparingPhoto}
+                  </p>
+                </div>
               )}
             </div>
 
-            {/* Quick Transform Toolbar */}
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-1.5 rounded-2xl border border-white/10 bg-white/[0.04] p-2">
-              <div className="flex flex-wrap items-center gap-1">
+            {/* Single-Row Compact Icon Bar (never wraps into messy text lines) */}
+            <div className="mt-2.5 flex items-center justify-between gap-1 rounded-xl bg-white/[0.06] px-2 py-1.5">
+              <div className="flex items-center gap-0.5">
                 <button
                   type="button"
                   title="-90°"
                   aria-label="Rotate left 90 degrees"
                   onClick={() => commitState((p) => ({ ...p, baseRotation: p.baseRotation - 90 }))}
-                  className="inline-flex items-center gap-1 rounded-xl px-2.5 py-2 text-xs font-medium text-slate-200 transition hover:bg-white/10"
+                  className="grid size-8 place-items-center rounded-lg text-slate-200 transition hover:bg-white/10"
                 >
-                  <RotateCcw className="h-3.5 w-3.5" />
-                  -90°
+                  <RotateCcw className="size-4" />
                 </button>
                 <button
                   type="button"
                   title="+90°"
                   aria-label="Rotate right 90 degrees"
                   onClick={() => commitState((p) => ({ ...p, baseRotation: p.baseRotation + 90 }))}
-                  className="inline-flex items-center gap-1 rounded-xl px-2.5 py-2 text-xs font-medium text-slate-200 transition hover:bg-white/10"
+                  className="grid size-8 place-items-center rounded-lg text-slate-200 transition hover:bg-white/10"
                 >
-                  <RotateCw className="h-3.5 w-3.5" />
-                  +90°
+                  <RotateCw className="size-4" />
                 </button>
                 <button
                   type="button"
                   title={t.flipH}
                   aria-label={t.flipH}
                   onClick={() => commitState((p) => ({ ...p, flipX: !p.flipX }))}
-                  className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-2 text-xs font-medium transition ${
+                  className={`grid size-8 place-items-center rounded-lg transition ${
                     current.flipX ? "bg-lime-400/20 text-lime-300" : "text-slate-200 hover:bg-white/10"
                   }`}
                 >
-                  <FlipHorizontal2 className="h-3.5 w-3.5" />
-                  {t.flipH}
+                  <FlipHorizontal2 className="size-4" />
                 </button>
                 <button
                   type="button"
                   title={t.flipV}
                   aria-label={t.flipV}
                   onClick={() => commitState((p) => ({ ...p, flipY: !p.flipY }))}
-                  className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-2 text-xs font-medium transition ${
+                  className={`grid size-8 place-items-center rounded-lg transition ${
                     current.flipY ? "bg-lime-400/20 text-lime-300" : "text-slate-200 hover:bg-white/10"
                   }`}
                 >
-                  <FlipVertical2 className="h-3.5 w-3.5" />
-                  {t.flipV}
+                  <FlipVertical2 className="size-4" />
                 </button>
               </div>
 
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-0.5">
                 <button
                   type="button"
+                  aria-label="Toggle crop shape"
                   onClick={() => setCropShape((s) => (s === "round" ? "rect" : "round"))}
-                  className="inline-flex items-center gap-1 rounded-xl px-2.5 py-2 text-xs font-medium text-slate-200 transition hover:bg-white/10"
+                  className="grid size-8 place-items-center rounded-lg text-lime-300 transition hover:bg-white/10"
                 >
-                  {cropShape === "round" ? <Circle className="h-3.5 w-3.5 text-lime-300" /> : <Square className="h-3.5 w-3.5 text-lime-300" />}
-                  {cropShape === "round" ? studio.shapeCircle : studio.shapeSquare}
+                  {cropShape === "round" ? <Circle className="size-4" /> : <Square className="size-4" />}
                 </button>
                 <button
                   type="button"
                   aria-label={t.grid}
                   onClick={() => setShowGrid((v) => !v)}
-                  className={`inline-flex items-center gap-1 rounded-xl px-2.5 py-2 text-xs font-medium transition ${
-                    showGrid ? "bg-lime-400/20 text-lime-300" : "text-slate-300 hover:bg-white/10"
+                  className={`grid size-8 place-items-center rounded-lg transition ${
+                    showGrid ? "bg-lime-400/20 text-lime-300" : "text-slate-400 hover:bg-white/10"
                   }`}
                 >
-                  <Grid3X3 className="h-3.5 w-3.5" />
+                  <Grid3X3 className="size-4" />
                 </button>
               </div>
             </div>
           </div>
 
-          {/* Right Pro Controls Panel */}
-          <div className="flex min-h-0 flex-col justify-between gap-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-            {/* 4 Studio Tabs */}
-            <div className="grid grid-cols-4 gap-1 rounded-xl bg-slate-900 p-1">
+          {/* Controls Panel: Always visible & independently scrollable */}
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden bg-slate-950">
+            {/* 4 Clean Single-Line Tabs */}
+            <div className="grid shrink-0 grid-cols-4 gap-1 border-b border-white/10 bg-slate-900/80 p-2">
               {(
                 [
                   { id: "filters", label: studio.tabFilters, icon: Palette },
@@ -804,23 +894,36 @@ export function AvatarEditorModal({
                   key={id}
                   type="button"
                   onClick={() => setActiveTab(id)}
-                  className={`inline-flex flex-col items-center justify-center gap-1 rounded-lg px-2 py-2 text-[11px] font-semibold transition sm:flex-row sm:text-xs ${
+                  className={`flex flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-2 text-[11px] font-bold leading-none transition ${
                     activeTab === id
-                      ? "bg-lime-400 text-slate-950"
-                      : "text-slate-300 hover:text-white"
+                      ? "bg-[#C1EE69] text-[#07120A]"
+                      : "text-slate-300 hover:bg-white/5 hover:text-white"
                   }`}
                 >
-                  <Icon className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate">{label}</span>
+                  <Icon className="size-4 shrink-0" />
+                  <span className="max-w-full truncate">{label}</span>
                 </button>
               ))}
             </div>
 
-            {/* Tab Content (scrollable independently on desktop) */}
-            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pe-1">
+            {displayError && (
+              <p
+                role={displayError.includes("successfully") ? "status" : "alert"}
+                className={`mx-4 mt-3 shrink-0 rounded-xl px-3 py-2 text-xs ${
+                  displayError.includes("successfully")
+                    ? "bg-lime-400/10 text-lime-300"
+                    : "bg-red-500/15 text-red-200"
+                }`}
+              >
+                {displayError}
+              </p>
+            )}
+
+            {/* Scrollable Tool Content */}
+            <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 pb-8">
               {activeTab === "filters" && (
                 <div className="space-y-4">
-                  <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                  <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
                     {PHOTO_FILTER_PRESETS.map((preset) => {
                       const active = current.activePreset === preset.id;
                       const thumbFilter = buildPreviewCssFilter(preset.adjustments);
@@ -829,24 +932,28 @@ export function AvatarEditorModal({
                           key={preset.id}
                           type="button"
                           onClick={() => applyPreset(preset, 100)}
-                          className={`group overflow-hidden rounded-xl border text-center transition ${
+                          className={`overflow-hidden rounded-xl border text-center transition ${
                             active
-                              ? "border-lime-400 ring-2 ring-lime-400/40"
+                              ? "border-[#C1EE69] ring-2 ring-[#C1EE69]/40"
                               : "border-white/10 hover:border-white/30"
                           }`}
                         >
-                          <div className="relative aspect-square w-full overflow-hidden bg-slate-900">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img
-                              src={workingSource}
-                              alt={preset.label}
-                              style={{ filter: thumbFilter }}
-                              className="h-full w-full object-cover transition group-hover:scale-105"
-                            />
+                          <div className="aspect-square w-full overflow-hidden bg-slate-900">
+                            {thumbSource ? (
+                              /* eslint-disable-next-line @next/next/no-img-element */
+                              <img
+                                src={thumbSource}
+                                alt={preset.label}
+                                style={{ filter: thumbFilter }}
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              <div className="h-full w-full animate-pulse bg-white/5" />
+                            )}
                           </div>
                           <span
-                            className={`block truncate px-1.5 py-1 text-[11px] font-semibold ${
-                              active ? "bg-lime-400 text-slate-950" : "bg-slate-900 text-slate-200"
+                            className={`block truncate px-1 py-1.5 text-[11px] font-bold leading-none ${
+                              active ? "bg-[#C1EE69] text-[#07120A]" : "bg-slate-900 text-slate-200"
                             }`}
                           >
                             {preset.label}
@@ -857,7 +964,7 @@ export function AvatarEditorModal({
                   </div>
 
                   {current.activePreset !== "original" && current.activePreset !== "custom" && (
-                    <div className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
+                    <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-3">
                       <SliderControl
                         label={studio.intensity}
                         value={current.filterIntensity}
@@ -874,7 +981,7 @@ export function AvatarEditorModal({
 
               {activeTab === "light" && (
                 <div className="space-y-3.5">
-                  <p className="text-[11px] text-slate-400">{studio.doubleTapResetHint}</p>
+                  <p className="text-[11px] text-slate-400">{studio.resetValueHint}</p>
                   <SliderControl
                     label={studio.exposure}
                     value={current.adjustments.exposure}
@@ -915,7 +1022,7 @@ export function AvatarEditorModal({
                     onChange={(v) => updateAdjustment("shadows", v)}
                     onReset={() => updateAdjustment("shadows", 0)}
                   />
-                  <div className="border-t border-white/10 pt-3 space-y-3.5">
+                  <div className="space-y-3.5 border-t border-white/10 pt-3.5">
                     <SliderControl
                       label={studio.saturation}
                       value={current.adjustments.saturation}
@@ -990,9 +1097,9 @@ export function AvatarEditorModal({
                   </div>
 
                   <div className="border-t border-white/10 pt-4">
-                    <p className="mb-2.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-300">
-                      <Contrast className="h-3.5 w-3.5 text-lime-300" />
-                      {studio.ringTitle}
+                    <p className="mb-2.5 flex items-center gap-1.5 text-xs font-bold text-slate-200">
+                      <Contrast className="size-3.5 text-[#C1EE69]" />
+                      <span>{studio.ringTitle}</span>
                     </p>
                     <div className="grid grid-cols-3 gap-2">
                       {ringOptions.map((opt) => {
@@ -1002,10 +1109,10 @@ export function AvatarEditorModal({
                             key={opt.id}
                             type="button"
                             onClick={() => commitState((p) => ({ ...p, ringStyle: opt.id }))}
-                            className={`flex items-center gap-2 rounded-xl border px-2.5 py-2 text-xs font-medium transition ${
+                            className={`flex items-center gap-2 rounded-xl border px-2.5 py-2.5 text-xs font-semibold transition ${
                               selected
-                                ? "border-lime-400 bg-lime-400/15 text-lime-200"
-                                : "border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/25"
+                                ? "border-[#C1EE69] bg-[#C1EE69]/15 text-[#C1EE69]"
+                                : "border-white/10 bg-white/[0.03] text-slate-300"
                             }`}
                           >
                             <span className={`size-3.5 shrink-0 rounded-full ${opt.swatch}`} />
@@ -1022,7 +1129,7 @@ export function AvatarEditorModal({
                 <div className="space-y-5">
                   <div>
                     <div className="mb-2 flex items-center justify-between text-xs">
-                      <span className="text-slate-300">{t.zoom}</span>
+                      <span className="font-medium text-slate-200">{t.zoom}</span>
                       <span className="font-mono text-lime-300">{zoom.toFixed(1)}x</span>
                     </div>
                     <div className="flex items-center gap-2">
@@ -1030,9 +1137,9 @@ export function AvatarEditorModal({
                         type="button"
                         aria-label={t.zoom}
                         onClick={() => setZoom((z) => Math.max(1, Number((z - 0.25).toFixed(2))))}
-                        className="rounded-lg border border-white/10 p-1.5 text-slate-300 hover:bg-white/10"
+                        className="grid size-9 shrink-0 place-items-center rounded-xl border border-white/10 text-slate-200 hover:bg-white/10"
                       >
-                        <ZoomOut className="h-4 w-4" />
+                        <ZoomOut className="size-4" />
                       </button>
                       <input
                         type="range"
@@ -1042,22 +1149,22 @@ export function AvatarEditorModal({
                         step={0.05}
                         value={zoom}
                         onChange={(event) => setZoom(Number(event.target.value))}
-                        className="w-full accent-lime-400"
+                        className="h-6 w-full accent-lime-400"
                       />
                       <button
                         type="button"
                         aria-label={t.zoom}
                         onClick={() => setZoom((z) => Math.min(6, Number((z + 0.25).toFixed(2))))}
-                        className="rounded-lg border border-white/10 p-1.5 text-slate-300 hover:bg-white/10"
+                        className="grid size-9 shrink-0 place-items-center rounded-xl border border-white/10 text-slate-200 hover:bg-white/10"
                       >
-                        <ZoomIn className="h-4 w-4" />
+                        <ZoomIn className="size-4" />
                       </button>
                     </div>
                   </div>
 
                   <div>
                     <div className="mb-2 flex items-center justify-between text-xs">
-                      <span className="text-slate-300">{t.straighten}</span>
+                      <span className="font-medium text-slate-200">{t.straighten}</span>
                       <span className="font-mono text-lime-300">
                         {current.tilt > 0 ? `+${current.tilt}°` : `${current.tilt}°`}
                       </span>
@@ -1073,14 +1180,14 @@ export function AvatarEditorModal({
                         const val = Number(event.target.value);
                         commitState((p) => ({ ...p, tilt: val }), true);
                       }}
-                      className="w-full accent-lime-400"
+                      className="h-6 w-full accent-lime-400"
                     />
                     <div className="mt-1 flex justify-between text-[11px] text-slate-500">
                       <span>-45°</span>
                       <button
                         type="button"
                         onClick={() => commitState((p) => ({ ...p, tilt: 0 }))}
-                        className="text-slate-400 hover:text-lime-300"
+                        className="text-slate-300 hover:text-lime-300"
                       >
                         {t.center}
                       </button>
@@ -1089,41 +1196,6 @@ export function AvatarEditorModal({
                   </div>
                 </div>
               )}
-            </div>
-
-            {/* Footer Save / Cancel */}
-            <div className="space-y-3 border-t border-white/10 pt-3">
-              {displayError && (
-                <p
-                  role={displayError.includes("successfully") ? "status" : "alert"}
-                  className={`rounded-xl px-3 py-2 text-xs ${
-                    displayError.includes("successfully")
-                      ? "bg-lime-400/10 text-lime-300"
-                      : "bg-red-500/10 text-red-300"
-                  }`}
-                >
-                  {displayError}
-                </p>
-              )}
-
-              <div className="grid grid-cols-2 gap-3">
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={onCancel}
-                  className="rounded-xl border border-white/10 px-4 py-3 text-sm font-medium text-slate-300 transition hover:bg-white/5 disabled:opacity-50"
-                >
-                  {messages.common.cancel}
-                </button>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void handleSaveClick()}
-                  className="rounded-xl bg-lime-400 px-4 py-3 text-sm font-semibold text-slate-950 transition hover:bg-lime-300 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {busy ? t.uploadingPhoto : t.savePhoto}
-                </button>
-              </div>
             </div>
           </div>
         </div>

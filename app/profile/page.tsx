@@ -227,7 +227,7 @@ export default function ProfilePage() {
 
     setMessage("");
     try {
-      const response = await fetch(safeUrl);
+      const response = await fetch(safeUrl, { mode: "cors", cache: "no-store" });
       if (!response.ok) throw new Error("fetch_failed");
       const blob = await response.blob();
       const objectUrl = URL.createObjectURL(blob);
@@ -612,7 +612,7 @@ export default function ProfilePage() {
                 <input
                   id="avatar"
                   type="file"
-                  accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
+                  accept="image/jpeg,image/png,image/webp"
                   onChange={(event) => void handleAvatarSelect(event)}
                   disabled={isUploadingAvatar || isRemovingAvatar}
                   className="hidden"

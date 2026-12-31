@@ -529,7 +529,7 @@ export function StoryCardStudioModal({
                 <input
                   ref={photoInputRef}
                   type="file"
-                  accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
+                  accept="image/jpeg,image/png,image/webp"
                   onChange={(e) => void handlePhotoSelect(e)}
                   className="hidden"
                 />
