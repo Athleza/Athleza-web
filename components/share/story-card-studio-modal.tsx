@@ -10,6 +10,7 @@ import {
   Image as ImageIcon,
   Layers,
   Share2,
+  Smartphone,
   Sparkles,
   Trophy,
   UsersRound,
@@ -54,6 +55,11 @@ type StudioLabels = {
   themeSticker: string;
   themeDark: string;
   addPhoto: string;
+  takeSelfie: string;
+  rearCamera: string;
+  galleryPhoto: string;
+  snappedReadyMsg: string;
+  shareInstantBtn: string;
   changePhoto: string;
   removePhoto: string;
   preparingPhoto: string;
@@ -94,6 +100,11 @@ function getLabels(locale: string): StudioLabels {
       themeSticker: "Sticker PNG",
       themeDark: "Dark",
       addPhoto: "Utiliser ma photo",
+      takeSelfie: "Selfie",
+      rearCamera: "Caméra arrière",
+      galleryPhoto: "Galerie",
+      snappedReadyMsg: "Calque appliqué ! Partagez direct sur Instagram ou vos apps.",
+      shareInstantBtn: "Partager (Instagram / Apps)",
       changePhoto: "Changer la photo",
       removePhoto: "Retirer",
       preparingPhoto: "Préparation…",
@@ -134,6 +145,11 @@ function getLabels(locale: string): StudioLabels {
       themeSticker: "استیکر شفاف",
       themeDark: "دارک",
       addPhoto: "آپلود عکس خودت",
+      takeSelfie: "سلفی",
+      rearCamera: "دوربین پشت",
+      galleryPhoto: "گالری",
+      snappedReadyMsg: "کاور روی عکست نشست! بزن روی اشتراک برای اینستاگرام یا هر اپ دیگه.",
+      shareInstantBtn: "اشتراک سریع (اینستاگرام و اپ‌ها)",
       changePhoto: "تعویض عکس",
       removePhoto: "حذف عکس",
       preparingPhoto: "در حال آماده کردن…",
@@ -173,6 +189,11 @@ function getLabels(locale: string): StudioLabels {
     themeSticker: "Transparent PNG",
     themeDark: "Dark",
     addPhoto: "Use my photo",
+    takeSelfie: "Selfie",
+    rearCamera: "Rear Camera",
+    galleryPhoto: "Gallery",
+    snappedReadyMsg: "Overlay applied! Tap Share to post on Instagram or any app.",
+    shareInstantBtn: "Share to Instagram / Apps",
     changePhoto: "Change photo",
     removePhoto: "Remove",
     preparingPhoto: "Preparing…",
@@ -255,12 +276,16 @@ export function StoryCardStudioModal({
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [userPhotoImage, setUserPhotoImage] = useState<HTMLImageElement | null>(null);
   const [sceneImage, setSceneImage] = useState<HTMLImageElement | null>(null);
+  const [justSnapped, setJustSnapped] = useState(false);
   const [feedback, setFeedback] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
+  const previewStageRef = useRef<HTMLDivElement>(null);
   const previewCanvasRef = useRef<HTMLCanvasElement>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
+  const selfieInputRef = useRef<HTMLInputElement>(null);
+  const rearCameraInputRef = useRef<HTMLInputElement>(null);
 
   const activeScene = useMemo(() => {
     return (
@@ -363,7 +388,10 @@ export function StoryCardStudioModal({
           if (photoUrl) URL.revokeObjectURL(photoUrl);
           setPhotoUrl(nextUrl);
           setUserPhotoImage(img);
+          setJustSnapped(true);
+          setFeedback(labels.snappedReadyMsg);
           setConfig((prev) => ({ ...prev, theme: "photo" }));
+          previewStageRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
           resolve();
         };
         img.onerror = () => {
@@ -382,6 +410,7 @@ export function StoryCardStudioModal({
     if (photoUrl) URL.revokeObjectURL(photoUrl);
     setPhotoUrl(null);
     setUserPhotoImage(null);
+    setJustSnapped(false);
     setConfig((prev) => (prev.theme === "photo" ? { ...prev, theme: "scene" } : prev));
   }
 
@@ -506,8 +535,39 @@ export function StoryCardStudioModal({
 
         {/* Workspace */}
         <div className="grid min-h-0 flex-1 gap-5 overflow-y-auto p-4 lg:grid-cols-[0.95fr_1.15fr] lg:overflow-hidden sm:p-6">
-          {/* Live 9:16 Preview Stage */}
-          <div className="flex flex-col items-center justify-center">
+          {/* Live 9:16 Preview Stage + Instant Camera & Share Flow */}
+          <div ref={previewStageRef} className="flex flex-col items-center justify-center gap-3">
+            {/* 1-Tap Instant Camera Bar: Selfie / Rear Camera / Gallery */}
+            <div className="grid w-full max-w-[300px] grid-cols-3 gap-1.5">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => selfieInputRef.current?.click()}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-lime-400/40 bg-lime-400/12 px-2 py-2 text-[11px] font-bold text-lime-200 transition hover:bg-lime-400/20 disabled:opacity-50"
+              >
+                <Smartphone className="size-3.5 shrink-0" aria-hidden="true" />
+                <span className="truncate">{labels.takeSelfie}</span>
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => rearCameraInputRef.current?.click()}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-lime-400/40 bg-lime-400/12 px-2 py-2 text-[11px] font-bold text-lime-200 transition hover:bg-lime-400/20 disabled:opacity-50"
+              >
+                <Camera className="size-3.5 shrink-0" aria-hidden="true" />
+                <span className="truncate">{labels.rearCamera}</span>
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => photoInputRef.current?.click()}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.04] px-2 py-2 text-[11px] font-semibold text-slate-200 transition hover:bg-white/10 disabled:opacity-50"
+              >
+                <ImageIcon className="size-3.5 shrink-0" aria-hidden="true" />
+                <span className="truncate">{labels.galleryPhoto}</span>
+              </button>
+            </div>
+
             <div
               className="relative aspect-[9/16] w-full max-w-[270px] overflow-hidden rounded-[1.75rem] border border-white/15 shadow-2xl sm:max-w-[300px]"
               style={
@@ -530,8 +590,31 @@ export function StoryCardStudioModal({
               />
             </div>
 
+            {/* Instant Share CTA directly under preview (zero-scroll mobile share right after snapping!) */}
+            <div className="w-full max-w-[300px] space-y-2 lg:hidden">
+              {justSnapped && feedback && (
+                <p
+                  role="status"
+                  className="rounded-xl border border-[#C1EE69]/40 bg-[#C1EE69]/12 px-3 py-2 text-center text-[11px] font-semibold text-[#C1EE69]"
+                >
+                  {feedback}
+                </p>
+              )}
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void handleNativeShare()}
+                className={`inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#C1EE69] px-4 py-3 text-sm font-extrabold text-[#07120A] transition hover:bg-[#d2f58a] disabled:opacity-50 ${
+                  justSnapped ? "shadow-[0_0_24px_rgba(193,238,105,0.45)]" : ""
+                }`}
+              >
+                <Share2 className="size-4" aria-hidden="true" />
+                <span>{busy ? labels.preparingPhoto : labels.shareInstantBtn}</span>
+              </button>
+            </div>
+
             {config.theme === "sticker" && (
-              <p className="mt-3 max-w-xs text-center text-[11px] leading-relaxed text-slate-400">
+              <p className="max-w-xs text-center text-[11px] leading-relaxed text-slate-400">
                 {labels.stickerTip}
               </p>
             )}
@@ -623,6 +706,22 @@ export function StoryCardStudioModal({
                   ref={photoInputRef}
                   type="file"
                   accept={UNIVERSAL_IMAGE_ACCEPT}
+                  onChange={(e) => void handlePhotoSelect(e)}
+                  className="hidden"
+                />
+                <input
+                  ref={selfieInputRef}
+                  type="file"
+                  accept="image/*"
+                  capture="user"
+                  onChange={(e) => void handlePhotoSelect(e)}
+                  className="hidden"
+                />
+                <input
+                  ref={rearCameraInputRef}
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
                   onChange={(e) => void handlePhotoSelect(e)}
                   className="hidden"
                 />
