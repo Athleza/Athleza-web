@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, MapPin, RefreshCw, Sparkles, UserRoundCheck, UsersRound } from "lucide-react";
+import { ArrowRight, LocateFixed, MapPin, RefreshCw, ShieldCheck, Sparkles, UserRoundCheck, UsersRound, X } from "lucide-react";
 
+import type { ShareableVerifiedSession } from "@/app/api/sessions/shareable/route";
 import { StoryCardStudioModal } from "@/components/share/story-card-studio-modal";
 import { Button } from "@/components/ui/button";
 import { InlineError } from "@/components/ui/inline-error";
@@ -56,7 +57,9 @@ export default function DashboardPage() {
   const { user, isAuthLoading } = useAuth();
   const { locale, messages, format } = useI18n();
   const t = messages.dashboard;
-  const [showStoryStudio, setShowStoryStudio] = useState(false);
+  const [verifiedSessions, setVerifiedSessions] = useState<ShareableVerifiedSession[]>([]);
+  const [dismissedPromptIds, setDismissedPromptIds] = useState<string[]>([]);
+  const [activeStorySession, setActiveStorySession] = useState<ShareableVerifiedSession | null>(null);
   const [dashboard, setDashboard] = useState<DashboardData>(emptyDashboard);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
@@ -159,6 +162,29 @@ export default function DashboardPage() {
       activeController.current?.abort();
     };
   }, [isAuthLoading, loadDashboard, user]);
+
+  // Load GPS-verified completed sessions to proactively prompt the athlete to share their Story Card.
+  useEffect(() => {
+    if (isAuthLoading || !user) return;
+    let cancelled = false;
+    void fetch("/api/sessions/shareable", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((payload: { sessions?: ShareableVerifiedSession[] } | null) => {
+        if (!cancelled && Array.isArray(payload?.sessions)) {
+          setVerifiedSessions(payload.sessions);
+        }
+      })
+      .catch(() => {
+        // Non-blocking prompt
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthLoading, user]);
+
+  const promptSession = verifiedSessions.find(
+    (item) => !dismissedPromptIds.includes(item.id),
+  );
 
   const profileCompletion = useMemo(() => {
     const profile = dashboard.profile;
@@ -308,55 +334,114 @@ export default function DashboardPage() {
             </div>
           )}
 
-          {!isLoading && !error && (
-            <div className="mt-6 flex flex-col items-start justify-between gap-4 rounded-2xl border border-[#C1EE69]/25 bg-gradient-to-r from-[#C1EE69]/10 via-slate-900/90 to-slate-900 p-5 sm:flex-row sm:items-center">
-              <div>
+          {!isLoading && !error && promptSession ? (
+            <div className="mt-6 flex flex-col items-start justify-between gap-4 rounded-2xl border border-[#C1EE69]/45 bg-gradient-to-r from-[#C1EE69]/18 via-slate-900/95 to-slate-900 p-5 shadow-lg sm:flex-row sm:items-center">
+              <div className="min-w-0">
                 <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.2em] text-[#C1EE69]">
-                  <Sparkles className="size-3.5" aria-hidden="true" />
+                  <ShieldCheck className="size-4" aria-hidden="true" />
                   <span>
                     {locale === "fr"
-                      ? "Partager votre séance"
+                      ? "Séance vérifiée par GPS !"
                       : locale === "fa"
-                        ? "کارت استوری تمرین (مثل Strava)"
-                        : "Share your workout"}
+                        ? "تمرین تو با GPS تایید شد! 🔥"
+                        : "GPS-Verified Workout Unlocked!"}
                   </span>
                 </p>
-                <p className="mt-1.5 text-sm text-slate-200">
+                <p className="mt-1.5 text-sm font-semibold text-white">
                   {locale === "fr"
-                    ? "Créez une carte Instagram Story 9:16 avec votre photo, votre score de match ou un sticker transparent."
+                    ? `Bravo pour « ${promptSession.title} » ! Partagez votre Carte Story vérifiée sur Instagram.`
                     : locale === "fa"
-                      ? "بعد از تمرین یا بازی پدل/فوتبال، کارت استوری ۹:۱۶ با عکس خودت، نتیجه بازی یا استیکر شفاف بساز و تو اینستاگرام پُز بده!"
-                      : "Generate a 9:16 Instagram Story card with your workout photo, match score, or transparent sticker overlay."}
+                      ? `دمت گرم برای «${promptSession.title}»! کارت استوری تاییدشده‌ات آماده‌ست — همین الان بذار تو استوری و پُز بده!`
+                      : `You crushed “${promptSession.title}”! Your verified 9:16 Story Card is ready to flex on Instagram.`}
+                </p>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <Button
+                  type="button"
+                  onClick={() => setActiveStorySession(promptSession)}
+                  className="bg-[#C1EE69] font-bold text-[#07120A] hover:bg-[#d2f58a]"
+                >
+                  <Sparkles className="size-4" aria-hidden="true" />
+                  <span>
+                    {locale === "fr"
+                      ? "Partager en Story"
+                      : locale === "fa"
+                        ? "ساخت و اشتراک استوری 🔥"
+                        : "Share Verified Story"}
+                  </span>
+                </Button>
+                <button
+                  type="button"
+                  aria-label="Dismiss prompt"
+                  onClick={() => setDismissedPromptIds((ids) => [...ids, promptSession.id])}
+                  className="rounded-lg p-2 text-slate-400 transition hover:bg-white/10 hover:text-white"
+                >
+                  <X className="size-4" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          ) : !isLoading && !error ? (
+            <div className="mt-6 flex flex-col items-start justify-between gap-4 rounded-2xl border border-white/10 bg-slate-900/70 p-5 sm:flex-row sm:items-center">
+              <div>
+                <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.2em] text-[#C1EE69]">
+                  <LocateFixed className="size-3.5" aria-hidden="true" />
+                  <span>
+                    {locale === "fr"
+                      ? "Cartes Story vérifiées"
+                      : locale === "fa"
+                        ? "کارت استوری تاییدشده با GPS"
+                        : "GPS-Verified Story Cards"}
+                  </span>
+                </p>
+                <p className="mt-1.5 text-sm text-slate-300">
+                  {locale === "fr"
+                    ? "Rejoignez une séance de groupe et faites un check-in GPS sur place pour débloquer votre Carte Story vérifiée (photo, score ou sticker transparent)."
+                    : locale === "fa"
+                      ? "در یک قرار تمرین عضو شو و سر محل تمرین Check-in GPS بزن تا بعد از تمرین، کارت استوری تاییدشده (با عکس، نتیجه بازی یا استیکر شفاف) برات باز بشه!"
+                      : "Join a group session and check in on-site via GPS to unlock your Verified Story Card (photo overlay, match score, or transparent sticker)."}
                 </p>
               </div>
               <Button
-                type="button"
-                onClick={() => setShowStoryStudio(true)}
-                className="shrink-0 bg-[#C1EE69] font-bold text-[#07120A] hover:bg-[#d2f58a]"
+                nativeButton={false}
+                render={<Link href="/groups" />}
+                variant="outline"
+                className="shrink-0 border-[#C1EE69]/35 text-[#C1EE69] hover:bg-[#C1EE69]/10"
               >
-                <Sparkles className="size-4" aria-hidden="true" />
                 <span>
                   {locale === "fr"
-                    ? "Créer une Story"
+                    ? "Voir les groupes"
                     : locale === "fa"
-                      ? "ساخت کارت استوری"
-                      : "Create Story Card"}
+                      ? "مشاهده گروه‌ها و جلسات"
+                      : "Browse sessions"}
                 </span>
+                <ArrowRight className="size-4 rtl:rotate-180" aria-hidden="true" />
               </Button>
             </div>
-          )}
+          ) : null}
         </div>
       </section>
 
-      {showStoryStudio && (
+      {activeStorySession && (
         <StoryCardStudioModal
+          allowedModes={["session_complete", "match_recap"]}
           initialConfig={{
             mode: "session_complete",
-            city: dashboard.profile?.city_name || "Toulouse",
-            location: dashboard.profile?.city_name || "Toulouse",
+            theme: "dark",
+            sport: activeStorySession.sport,
+            title: activeStorySession.title,
+            location: activeStorySession.location_label,
+            city: activeStorySession.city || dashboard.profile?.city_name || "Toulouse",
+            dateLabel: new Intl.DateTimeFormat(locale, {
+              month: "short",
+              day: "numeric",
+            }).format(new Date(activeStorySession.starts_at)),
+            durationMinutes: activeStorySession.duration_minutes,
+            athletesCount: Math.max(1, activeStorySession.going_count),
+            maxParticipants: activeStorySession.max_participants,
             athleteHandle: firstName,
+            verifiedOnSite: true,
           }}
-          onClose={() => setShowStoryStudio(false)}
+          onClose={() => setActiveStorySession(null)}
         />
       )}
     </main>

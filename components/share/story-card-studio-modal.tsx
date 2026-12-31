@@ -33,6 +33,7 @@ import {
 
 type StoryCardStudioModalProps = {
   initialConfig?: Partial<StoryCardConfig>;
+  allowedModes?: StoryCardMode[];
   onClose: () => void;
 };
 
@@ -180,13 +181,23 @@ function getLabels(locale: string): StudioLabels {
 
 export function StoryCardStudioModal({
   initialConfig,
+  allowedModes,
   onClose,
 }: StoryCardStudioModalProps) {
   const { locale } = useI18n();
   const labels = getLabels(locale);
 
+  const permittedModes: StoryCardMode[] =
+    allowedModes && allowedModes.length > 0
+      ? allowedModes
+      : ["session_complete", "match_recap", "looking_for_more"];
+  const initialMode =
+    initialConfig?.mode && permittedModes.includes(initialConfig.mode)
+      ? initialConfig.mode
+      : permittedModes[0];
+
   const [config, setConfig] = useState<StoryCardConfig>({
-    mode: initialConfig?.mode ?? "session_complete",
+    mode: initialMode,
     theme: initialConfig?.theme ?? "dark",
     sport: initialConfig?.sport ?? "Padel",
     title: initialConfig?.title ?? "Evening Padel Doubles",
@@ -203,6 +214,7 @@ export function StoryCardStudioModal({
     score: initialConfig?.score ?? "6-4 · 7-5",
     vibeNote: initialConfig?.vibeNote ?? "",
     athleteHandle: initialConfig?.athleteHandle ?? "",
+    verifiedOnSite: Boolean(initialConfig?.verifiedOnSite),
   });
 
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
@@ -365,11 +377,13 @@ export function StoryCardStudioModal({
     }
   }
 
-  const modes: Array<{ id: StoryCardMode; label: string; icon: typeof Flame }> = [
-    { id: "session_complete", label: labels.modeFlex, icon: Flame },
-    { id: "match_recap", label: labels.modeMatch, icon: Trophy },
-    { id: "looking_for_more", label: labels.modeSpots, icon: UsersRound },
-  ];
+  const modes: Array<{ id: StoryCardMode; label: string; icon: typeof Flame }> = (
+    [
+      { id: "session_complete" as const, label: labels.modeFlex, icon: Flame },
+      { id: "match_recap" as const, label: labels.modeMatch, icon: Trophy },
+      { id: "looking_for_more" as const, label: labels.modeSpots, icon: UsersRound },
+    ]
+  ).filter((m) => permittedModes.includes(m.id));
 
   const themes: Array<{ id: StoryCardTheme; label: string; icon: typeof Sparkles }> = [
     { id: "dark", label: labels.themeDark, icon: Sparkles },
@@ -441,23 +455,29 @@ export function StoryCardStudioModal({
           <div className="flex min-h-0 flex-col justify-between gap-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4">
             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pe-1">
               {/* Card Mode Selector */}
-              <div className="grid grid-cols-3 gap-1.5 rounded-xl bg-slate-900 p-1">
-                {modes.map(({ id, label, icon: Icon }) => (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => update("mode", id)}
-                    className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs font-semibold transition ${
-                      config.mode === id
-                        ? "bg-[#C1EE69] text-[#07120A]"
-                        : "text-slate-300 hover:text-white"
-                    }`}
-                  >
-                    <Icon className="size-3.5 shrink-0" aria-hidden="true" />
-                    <span className="truncate">{label}</span>
-                  </button>
-                ))}
-              </div>
+              {modes.length > 1 && (
+                <div
+                  className={`grid gap-1.5 rounded-xl bg-slate-900 p-1 ${
+                    modes.length === 2 ? "grid-cols-2" : "grid-cols-3"
+                  }`}
+                >
+                  {modes.map(({ id, label, icon: Icon }) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => update("mode", id)}
+                      className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-xs font-semibold transition ${
+                        config.mode === id
+                          ? "bg-[#C1EE69] text-[#07120A]"
+                          : "text-slate-300 hover:text-white"
+                      }`}
+                    >
+                      <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+                      <span className="truncate">{label}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
 
               {/* Visual Theme Selector */}
               <div className="grid grid-cols-3 gap-2">

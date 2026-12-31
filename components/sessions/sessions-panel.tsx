@@ -8,8 +8,10 @@ import {
   Check,
   Clock3,
   Download,
+  LocateFixed,
   MapPin,
   Plus,
+  ShieldCheck,
   Sparkles,
   UsersRound,
   X,
@@ -17,7 +19,11 @@ import {
 
 import { InviteShareButton } from "@/components/share/invite-share-button";
 import { StoryCardStudioModal } from "@/components/share/story-card-studio-modal";
-import type { StoryCardConfig } from "@/lib/share/story-card-engine";
+import type { StoryCardConfig, StoryCardMode } from "@/lib/share/story-card-engine";
+import {
+  getCheckinWindowState,
+  isWorkoutStoryUnlocked,
+} from "@/lib/sessions/checkin";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -88,7 +94,16 @@ export function SessionsPanel({
   const [showCreate, setShowCreate] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [busySessionId, setBusySessionId] = useState<string | null>(null);
-  const [storyCardConfig, setStoryCardConfig] = useState<Partial<StoryCardConfig> | null>(null);
+  const [checkingInSessionId, setCheckingInSessionId] = useState<string | null>(null);
+  const [checkinFeedback, setCheckinFeedback] = useState<{
+    sessionId: string;
+    ok: boolean;
+    message: string;
+  } | null>(null);
+  const [storyModalState, setStoryModalState] = useState<{
+    config: Partial<StoryCardConfig>;
+    allowedModes: StoryCardMode[];
+  } | null>(null);
 
   const [title, setTitle] = useState("");
   const [sport, setSport] = useState(scope.defaultSport || "Running");
@@ -110,7 +125,7 @@ export function SessionsPanel({
       .from("sport_sessions")
       .select("*")
       .eq(column, value)
-      .gte("starts_at", new Date(Date.now() - 6 * 3_600_000).toISOString())
+      .gte("starts_at", new Date(Date.now() - 48 * 3_600_000).toISOString())
       .order("starts_at", { ascending: true })
       .limit(20);
 
@@ -124,14 +139,20 @@ export function SessionsPanel({
     setSessions(loaded);
 
     if (loaded.length > 0) {
-      const { data: rsvpData } = await supabase
+      const sessionIds = loaded.map((item) => item.id);
+      const { data: rsvpData, error: rsvpErr } = await supabase
         .from("session_rsvps")
-        .select("session_id, user_id, status")
-        .in(
-          "session_id",
-          loaded.map((item) => item.id),
-        );
-      setRsvps((rsvpData ?? []) as SessionRsvpRecord[]);
+        .select("session_id, user_id, status, checked_in_at, checkin_verified_level")
+        .in("session_id", sessionIds);
+      if (rsvpErr && rsvpErr.code === "42703") {
+        const { data: fallbackRsvp } = await supabase
+          .from("session_rsvps")
+          .select("session_id, user_id, status")
+          .in("session_id", sessionIds);
+        setRsvps((fallbackRsvp ?? []) as SessionRsvpRecord[]);
+      } else {
+        setRsvps((rsvpData ?? []) as SessionRsvpRecord[]);
+      }
     } else {
       setRsvps([]);
     }
@@ -182,6 +203,35 @@ export function SessionsPanel({
       return;
     }
 
+    const createdSessionId = (data as { id?: string } | null)?.id;
+    const savedLocation = locationLabel.trim();
+    const savedCity = scope.kind === "group" ? scope.city ?? "" : "";
+    const savedCountry = scope.kind === "group" ? scope.country ?? "" : "";
+
+    // Best-effort resolve public venue coordinates for accurate GPS check-in.
+    if (createdSessionId && savedLocation) {
+      const params = new URLSearchParams();
+      params.set("city", savedLocation);
+      if (savedCountry || savedCity) {
+        params.set("country", [savedCity, savedCountry].filter(Boolean).join(", "));
+      }
+      void fetch(`/api/geo/resolve?${params.toString()}`)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((geo: { point?: { lat: number; lng: number } | null } | null) => {
+          if (geo?.point && Number.isFinite(geo.point.lat) && Number.isFinite(geo.point.lng)) {
+            return supabase.rpc("set_session_venue_coords", {
+              target_session_id: createdSessionId,
+              lat: geo.point.lat,
+              lng: geo.point.lng,
+            });
+          }
+          return null;
+        })
+        .catch(() => {
+          // Optional best-effort venue geocoding
+        });
+    }
+
     setTitle("");
     setLocationLabel("");
     setNotes("");
@@ -189,6 +239,84 @@ export function SessionsPanel({
     setShowCreate(false);
     triggerEmailAlertDispatch();
     await loadSessions();
+  }
+
+  async function handleGpsCheckin(session: SportSessionRecord) {
+    if (typeof window === "undefined" || !("geolocation" in navigator)) {
+      setCheckinFeedback({
+        sessionId: session.id,
+        ok: false,
+        message:
+          locale === "fr"
+            ? "La géolocalisation n’est pas disponible sur cet appareil."
+            : locale === "fa"
+              ? "GPS روی این مرورگر در دسترس نیست."
+              : "GPS geolocation is not available on this device.",
+      });
+      return;
+    }
+
+    setCheckingInSessionId(session.id);
+    setCheckinFeedback(null);
+
+    try {
+      const position = await new Promise<GeolocationPosition>((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(resolve, reject, {
+          enableHighAccuracy: true,
+          timeout: 10_000,
+          maximumAge: 60_000,
+        });
+      });
+
+      const response = await fetch("/api/sessions/checkin", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          sessionId: session.id,
+          lat: position.coords.latitude,
+          lng: position.coords.longitude,
+        }),
+      });
+      const result = (await response.json().catch(() => null)) as {
+        verified?: boolean;
+        error?: string;
+        checkedInAt?: string;
+      } | null;
+
+      if (!response.ok || !result?.verified) {
+        setCheckinFeedback({
+          sessionId: session.id,
+          ok: false,
+          message: result?.error ?? "Check-in could not be verified right now.",
+        });
+        return;
+      }
+
+      setCheckinFeedback({
+        sessionId: session.id,
+        ok: true,
+        message:
+          locale === "fr"
+            ? "Présence vérifiée sur place ! Votre Carte Story est débloquée après la séance."
+            : locale === "fa"
+              ? "حضور تو با GPS تایید شد! بعد از انجام تمرین، کارت استوری تاییدشده‌ات باز میشه."
+              : "On-site presence verified via GPS! Your Verified Story Card unlocks once your workout is underway.",
+      });
+      await loadSessions();
+    } catch {
+      setCheckinFeedback({
+        sessionId: session.id,
+        ok: false,
+        message:
+          locale === "fr"
+            ? "Autorisez l’accès GPS dans votre navigateur pour confirmer votre présence sur place."
+            : locale === "fa"
+              ? "برای تایید حضور در محل تمرین، دسترسی لوکیشن (GPS) را در مرورگر تایید کن."
+              : "Allow GPS location access in your browser to verify you are at the workout spot.",
+      });
+    } finally {
+      setCheckingInSessionId(null);
+    }
   }
 
   async function handleRsvp(sessionId: string, nextStatus: RsvpStatus | "leave") {
@@ -396,10 +524,26 @@ export function SessionsPanel({
           {sessions.map((session) => {
             const sessionRsvps = rsvps.filter((item) => item.session_id === session.id);
             const goingCount = sessionRsvps.filter((item) => item.status === "going").length;
-            const myRsvp = sessionRsvps.find((item) => item.user_id === userId)?.status;
+            const myRsvpRecord = sessionRsvps.find((item) => item.user_id === userId);
+            const myRsvp = myRsvpRecord?.status;
+            const isCheckedIn = Boolean(myRsvpRecord?.checked_in_at);
+            const isCancelled = session.status === "cancelled";
+            const checkinWindow = getCheckinWindowState(
+              session.starts_at,
+              session.duration_minutes,
+            );
+            const canCheckInNow =
+              !isCancelled && myRsvp === "going" && !isCheckedIn && checkinWindow === "open";
+            const storyUnlocked =
+              !isCancelled &&
+              myRsvp === "going" &&
+              isWorkoutStoryUnlocked({
+                startsAtIso: session.starts_at,
+                durationMinutes: session.duration_minutes,
+                checkedInAt: myRsvpRecord?.checked_in_at,
+              });
             const spotsLeft = Math.max(0, session.max_participants - goingCount);
             const isFull = spotsLeft === 0;
-            const isCancelled = session.status === "cancelled";
             const isHost = session.host_id === userId;
             const canCancel = isHost || (scope.kind === "group" && scope.canModerate);
             const formattedDate = new Intl.DateTimeFormat(locale, {
@@ -484,6 +628,66 @@ export function SessionsPanel({
                   </p>
                 )}
 
+                {checkinFeedback && checkinFeedback.sessionId === session.id && (
+                  <p
+                    role={checkinFeedback.ok ? "status" : "alert"}
+                    className={`mt-3 rounded-xl px-3 py-2 text-xs font-medium ${
+                      checkinFeedback.ok
+                        ? "bg-lime-400/12 text-lime-200"
+                        : "bg-red-500/15 text-red-200"
+                    }`}
+                  >
+                    {checkinFeedback.message}
+                  </p>
+                )}
+
+                {storyUnlocked && (
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#C1EE69]/35 bg-[#C1EE69]/10 px-3.5 py-2.5">
+                    <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#C1EE69]">
+                      <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
+                      <span>
+                        {locale === "fr"
+                          ? "Séance vérifiée ! Partagez votre Carte Story en 1 clic."
+                          : locale === "fa"
+                            ? "تمرین تو با GPS تایید شد! کارت استوری تاییدشده‌ات آماده‌ست 🔥"
+                            : "Workout GPS-verified! Your Story Card is unlocked and ready to flex."}
+                      </span>
+                    </p>
+                    <Button
+                      type="button"
+                      size="xs"
+                      className="bg-[#C1EE69] font-bold text-[#07120A] hover:bg-[#d2f58a]"
+                      onClick={() =>
+                        setStoryModalState({
+                          allowedModes: ["session_complete", "match_recap"],
+                          config: {
+                            mode: "session_complete",
+                            theme: "dark",
+                            sport: session.sport,
+                            title: session.title,
+                            location: session.location_label,
+                            city: session.city ?? (scope.kind === "group" ? scope.city ?? "" : ""),
+                            dateLabel: formattedDate,
+                            durationMinutes: session.duration_minutes,
+                            athletesCount: Math.max(1, goingCount),
+                            maxParticipants: session.max_participants,
+                            verifiedOnSite: true,
+                          },
+                        })
+                      }
+                    >
+                      <Sparkles className="size-3.5" aria-hidden="true" />
+                      <span>
+                        {locale === "fr"
+                          ? "Partager en Story"
+                          : locale === "fa"
+                            ? "استوری کن 🔥"
+                            : "Share Verified Story"}
+                      </span>
+                    </Button>
+                  </div>
+                )}
+
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
                   <div className="flex flex-wrap items-center gap-2">
                     {!isCancelled && scope.canParticipate ? (
@@ -521,6 +725,42 @@ export function SessionsPanel({
                           >
                             {s.leave}
                           </Button>
+                        )}
+                        {canCheckInNow && (
+                          <Button
+                            type="button"
+                            size="sm"
+                            className="bg-[#C1EE69] font-bold text-[#07120A] hover:bg-[#d2f58a]"
+                            disabled={checkingInSessionId === session.id}
+                            onClick={() => void handleGpsCheckin(session)}
+                          >
+                            <LocateFixed className="size-3.5" aria-hidden="true" />
+                            <span>
+                              {checkingInSessionId === session.id
+                                ? locale === "fr"
+                                  ? "Vérification GPS…"
+                                  : locale === "fa"
+                                    ? "در حال چک GPS…"
+                                    : "Checking GPS…"
+                                : locale === "fr"
+                                  ? "Check-in GPS sur place"
+                                  : locale === "fa"
+                                    ? "رسیدم سر تمرین (GPS)"
+                                    : "GPS Check-in on-site"}
+                            </span>
+                          </Button>
+                        )}
+                        {isCheckedIn && (
+                          <span className="inline-flex items-center gap-1 rounded-full border border-[#C1EE69]/40 bg-[#C1EE69]/12 px-2.5 py-1 text-xs font-semibold text-[#C1EE69]">
+                            <ShieldCheck className="size-3.5" aria-hidden="true" />
+                            <span>
+                              {locale === "fr"
+                                ? "Vérifié sur place"
+                                : locale === "fa"
+                                  ? "حضور تاییدشده GPS"
+                                  : "GPS Verified"}
+                            </span>
+                          </span>
                         )}
                       </>
                     ) : !isCancelled ? (
@@ -568,35 +808,40 @@ export function SessionsPanel({
                       >
                         {s.googleCalendar}
                       </Button>
-                      <Button
-                        type="button"
-                        size="xs"
-                        variant="outline"
-                        className="border-lime-400/35 bg-lime-400/10 text-lime-200 hover:bg-lime-400/20"
-                        onClick={() =>
-                          setStoryCardConfig({
-                            mode: spotsLeft > 0 ? "looking_for_more" : "session_complete",
-                            theme: "dark",
-                            sport: session.sport,
-                            title: session.title,
-                            location: session.location_label,
-                            city: session.city ?? (scope.kind === "group" ? scope.city ?? "" : ""),
-                            dateLabel: formattedDate,
-                            durationMinutes: session.duration_minutes,
-                            athletesCount: Math.max(1, goingCount),
-                            maxParticipants: session.max_participants,
-                          })
-                        }
-                      >
-                        <Sparkles className="size-3.5" aria-hidden="true" />
-                        <span>
-                          {locale === "fr"
-                            ? "Carte Story"
-                            : locale === "fa"
-                              ? "کارت استوری"
-                              : "Story Card"}
-                        </span>
-                      </Button>
+                      {spotsLeft > 0 && checkinWindow !== "closed" && (
+                        <Button
+                          type="button"
+                          size="xs"
+                          variant="outline"
+                          className="border-lime-400/35 bg-lime-400/10 text-lime-200 hover:bg-lime-400/20"
+                          onClick={() =>
+                            setStoryModalState({
+                              allowedModes: ["looking_for_more"],
+                              config: {
+                                mode: "looking_for_more",
+                                theme: "dark",
+                                sport: session.sport,
+                                title: session.title,
+                                location: session.location_label,
+                                city: session.city ?? (scope.kind === "group" ? scope.city ?? "" : ""),
+                                dateLabel: formattedDate,
+                                durationMinutes: session.duration_minutes,
+                                athletesCount: Math.max(1, goingCount),
+                                maxParticipants: session.max_participants,
+                              },
+                            })
+                          }
+                        >
+                          <Sparkles className="size-3.5" aria-hidden="true" />
+                          <span>
+                            {locale === "fr"
+                              ? "Story : Places dispo"
+                              : locale === "fa"
+                                ? "استوری دعوت نفر آخر"
+                                : "Invite Story"}
+                          </span>
+                        </Button>
+                      )}
                       <InviteShareButton
                         title={session.title}
                         text={inviteText}
@@ -615,10 +860,11 @@ export function SessionsPanel({
         </div>
       )}
 
-      {storyCardConfig && (
+      {storyModalState && (
         <StoryCardStudioModal
-          initialConfig={storyCardConfig}
-          onClose={() => setStoryCardConfig(null)}
+          initialConfig={storyModalState.config}
+          allowedModes={storyModalState.allowedModes}
+          onClose={() => setStoryModalState(null)}
         />
       )}
     </div>

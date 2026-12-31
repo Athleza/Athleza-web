@@ -19,6 +19,7 @@ export type StoryCardConfig = {
   score: string;
   vibeNote: string;
   athleteHandle: string;
+  verifiedOnSite?: boolean;
 };
 
 export const STORY_WIDTH = 1080;
@@ -261,12 +262,16 @@ export function drawStoryCardToCanvas(
   // Top-right mode pill
   const topPillText =
     config.mode === "match_recap"
-      ? `MATCH RECAP · ${sport.toUpperCase()}`
+      ? config.verifiedOnSite
+        ? `✓ VERIFIED MATCH · ${sport.toUpperCase()}`
+        : `MATCH RECAP · ${sport.toUpperCase()}`
       : config.mode === "looking_for_more"
         ? spotsLeft > 0
           ? `${spotsLeft} ${spotsLeft === 1 ? "SPOT" : "SPOTS"} LEFT`
           : "SQUAD FULL"
-        : `TRAINED TOGETHER · ${sport.toUpperCase()}`;
+        : config.verifiedOnSite
+          ? `✓ GPS VERIFIED · ${sport.toUpperCase()}`
+          : `TRAINED TOGETHER · ${sport.toUpperCase()}`;
 
   ctx.font = "800 24px -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, sans-serif";
   const pillW = Math.min(480, ctx.measureText(topPillText).width + 52);

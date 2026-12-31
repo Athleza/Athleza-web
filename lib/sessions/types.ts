@@ -13,6 +13,8 @@ export type SportSessionRecord = {
   location_label: string;
   city: string | null;
   country: string | null;
+  venue_lat?: number | null;
+  venue_lng?: number | null;
   max_participants: number;
   notes: string | null;
   status: SessionStatus;
@@ -23,6 +25,8 @@ export type SessionRsvpRecord = {
   session_id: string;
   user_id: string;
   status: RsvpStatus;
+  checked_in_at?: string | null;
+  checkin_verified_level?: "venue" | "city" | null;
   updated_at?: string;
 };
 
