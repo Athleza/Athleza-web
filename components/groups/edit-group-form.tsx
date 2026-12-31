@@ -13,9 +13,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { useAuth } from "@/hooks/use-auth";
 import { getSortedSports, translateSportName } from "@/lib/i18n";
-import { GROUP_DESCRIPTION_MAX, GROUP_NAME_MAX } from "@/lib/groups/constants";
+import { GROUP_DESCRIPTION_MAX, GROUP_IMAGE_MAX_BYTES, GROUP_NAME_MAX } from "@/lib/groups/constants";
 import type { CreateGroupInput, Group } from "@/lib/groups/types";
 import { safeFileExtension, validateGroup, validateImage } from "@/lib/groups/utils";
+import {
+  normalizeUploadedImage,
+  UNIVERSAL_IMAGE_ACCEPT,
+} from "@/lib/media/normalize-image";
 
 type ImageSelection = { file: File; preview: string };
 type MediaKind = "avatar" | "cover";
@@ -38,14 +42,31 @@ function EditImagePicker({
   onRemove: () => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const [isConverting, setIsConverting] = useState(false);
   const preview = selection?.preview ?? (removed ? null : currentUrl);
-  function select(event: ChangeEvent<HTMLInputElement>) {
+  async function select(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
-    const error = validateImage(file);
-    if (error) return onSelect(null, error);
-    onSelect({ file, preview: URL.createObjectURL(file) });
+    setIsConverting(true);
+    try {
+      const normalized = await normalizeUploadedImage(file, {
+        maxOutputBytes: GROUP_IMAGE_MAX_BYTES,
+        maxDimension: 2048,
+      });
+      if (!normalized.ok) {
+        onSelect(null, normalized.error);
+        return;
+      }
+      const error = validateImage(normalized.file);
+      if (error) {
+        onSelect(null, error);
+        return;
+      }
+      onSelect({ file: normalized.file, preview: URL.createObjectURL(normalized.file) });
+    } finally {
+      setIsConverting(false);
+    }
   }
   return (
     <div>
@@ -54,19 +75,19 @@ function EditImagePicker({
         {preview ? (
           <Image src={preview} alt={`${label} preview`} fill unoptimized={Boolean(selection)} className="object-cover" />
         ) : (
-          <button type="button" onClick={() => inputRef.current?.click()} className="flex size-full flex-col items-center justify-center gap-2 text-sm text-muted-foreground hover:bg-white/5 hover:text-white">
-            <ImagePlus className="size-6 text-lime-300" />Choose image
+          <button type="button" disabled={isConverting} onClick={() => inputRef.current?.click()} className="flex size-full flex-col items-center justify-center gap-2 text-sm text-muted-foreground hover:bg-white/5 hover:text-white disabled:opacity-60">
+            <ImagePlus className="size-6 text-lime-300" />{isConverting ? "Preparing…" : "Choose image"}
           </button>
         )}
         {preview && (
           <div className="absolute top-2 end-2 flex gap-2">
-            <button type="button" aria-label={`Replace ${label.toLowerCase()}`} onClick={() => inputRef.current?.click()} className="rounded-full bg-slate-950/80 p-2 text-white"><ImagePlus className="size-4" /></button>
+            <button type="button" disabled={isConverting} aria-label={`Replace ${label.toLowerCase()}`} onClick={() => inputRef.current?.click()} className="rounded-full bg-slate-950/80 p-2 text-white"><ImagePlus className="size-4" /></button>
             <button type="button" aria-label={`Remove ${label.toLowerCase()}`} onClick={onRemove} className="rounded-full bg-slate-950/80 p-2 text-white"><X className="size-4" /></button>
           </div>
         )}
       </div>
-      <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="sr-only" onChange={select} />
-      <p className="mt-2 text-xs text-muted-foreground">JPEG, PNG, WebP, or GIF. Maximum 8 MB.</p>
+      <input ref={inputRef} type="file" accept={UNIVERSAL_IMAGE_ACCEPT} className="sr-only" onChange={(e) => void select(e)} />
+      <p className="mt-2 text-xs text-muted-foreground">JPEG, PNG, WebP, GIF, or HEIC. Auto-optimized up to 8 MB.</p>
     </div>
   );
 }

@@ -14,9 +14,13 @@ import { InlineError } from "@/components/ui/inline-error";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { triggerEmailAlertDispatch } from "@/lib/email/client";
-import { GROUP_DESCRIPTION_MAX, GROUP_NAME_MAX } from "@/lib/groups/constants";
+import { GROUP_DESCRIPTION_MAX, GROUP_IMAGE_MAX_BYTES, GROUP_NAME_MAX } from "@/lib/groups/constants";
 import type { CreateGroupInput, Group } from "@/lib/groups/types";
 import { safeFileExtension, validateGroup, validateImage } from "@/lib/groups/utils";
+import {
+  normalizeUploadedImage,
+  UNIVERSAL_IMAGE_ACCEPT,
+} from "@/lib/media/normalize-image";
 
 type ImageSelection = { file: File; preview: string };
 
@@ -32,23 +36,40 @@ function ImagePicker({
   aspect: "avatar" | "cover";
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
-  function select(event: ChangeEvent<HTMLInputElement>) {
+  const [isConverting, setIsConverting] = useState(false);
+  async function select(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
-    const error = validateImage(file);
-    if (error) { onChange(null, error); return; }
-    onChange({ file, preview: URL.createObjectURL(file) });
+    setIsConverting(true);
+    try {
+      const normalized = await normalizeUploadedImage(file, {
+        maxOutputBytes: GROUP_IMAGE_MAX_BYTES,
+        maxDimension: 2048,
+      });
+      if (!normalized.ok) {
+        onChange(null, normalized.error);
+        return;
+      }
+      const error = validateImage(normalized.file);
+      if (error) {
+        onChange(null, error);
+        return;
+      }
+      onChange({ file: normalized.file, preview: URL.createObjectURL(normalized.file) });
+    } finally {
+      setIsConverting(false);
+    }
   }
   return (
     <div>
       <span className="mb-2 block text-sm font-medium">{label}</span>
       <div className={`relative overflow-hidden rounded-2xl border border-dashed border-white/15 bg-white/4 ${aspect === "cover" ? "h-44" : "size-32"}`}>
-        {value ? <Image src={value.preview} alt={`${label} preview`} fill unoptimized className="object-cover" /> : <button type="button" onClick={() => inputRef.current?.click()} className="flex size-full flex-col items-center justify-center gap-2 text-sm text-muted-foreground transition hover:bg-white/5 hover:text-white"><ImagePlus className="size-6 text-lime-300" />Choose image</button>}
+        {value ? <Image src={value.preview} alt={`${label} preview`} fill unoptimized className="object-cover" /> : <button type="button" disabled={isConverting} onClick={() => inputRef.current?.click()} className="flex size-full flex-col items-center justify-center gap-2 text-sm text-muted-foreground transition hover:bg-white/5 hover:text-white disabled:opacity-60"><ImagePlus className="size-6 text-lime-300" />{isConverting ? "Preparing…" : "Choose image"}</button>}
         {value && <button type="button" aria-label={`Remove ${label.toLowerCase()}`} onClick={() => onChange(null)} className="absolute top-2 end-2 rounded-full bg-slate-950/80 p-2 text-white backdrop-blur hover:bg-slate-900"><X className="size-4" /></button>}
       </div>
-      <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="sr-only" onChange={select} />
-      <p className="mt-2 text-xs text-muted-foreground">JPEG, PNG, WebP, or GIF. Maximum 8 MB.</p>
+      <input ref={inputRef} type="file" accept={UNIVERSAL_IMAGE_ACCEPT} className="sr-only" onChange={(e) => void select(e)} />
+      <p className="mt-2 text-xs text-muted-foreground">JPEG, PNG, WebP, GIF, or HEIC. Auto-optimized up to 8 MB.</p>
     </div>
   );
 }

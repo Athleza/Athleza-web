@@ -325,9 +325,44 @@ export function detectSafeImageSignature(bytes: Uint8Array): string | null {
     bytes[6] === 0x79 &&
     bytes[7] === 0x70
   ) {
-    const brand = String.fromCharCode(bytes[8], bytes[9], bytes[10], bytes[11]).toLowerCase();
-    if (["heic", "heix", "hevc", "hevx", "mif1", "msf1", "avif", "avis"].includes(brand)) {
-      return brand.startsWith("avi") ? "image/avif" : "image/heic";
+    const heicBrands = new Set([
+      "heic",
+      "heix",
+      "hevc",
+      "hevx",
+      "heim",
+      "heis",
+      "hevm",
+      "hevs",
+      "heif",
+      "mif1",
+      "msf1",
+    ]);
+    const avifBrands = new Set(["avif", "avis"]);
+
+    const majorBrand = String.fromCharCode(
+      bytes[8],
+      bytes[9],
+      bytes[10],
+      bytes[11],
+    ).toLowerCase();
+    if (avifBrands.has(majorBrand)) return "image/avif";
+    if (heicBrands.has(majorBrand)) return "image/heic";
+
+    // Inspect compatible brands starting at offset 16 (4-byte tags within ftyp box)
+    const boxSize = Math.min(
+      bytes.length,
+      ((bytes[0] << 24) | (bytes[1] << 16) | (bytes[2] << 8) | bytes[3]) >>> 0 || bytes.length,
+    );
+    for (let offset = 16; offset + 4 <= boxSize; offset += 4) {
+      const compat = String.fromCharCode(
+        bytes[offset],
+        bytes[offset + 1],
+        bytes[offset + 2],
+        bytes[offset + 3],
+      ).toLowerCase();
+      if (avifBrands.has(compat)) return "image/avif";
+      if (heicBrands.has(compat)) return "image/heic";
     }
   }
 

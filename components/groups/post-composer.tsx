@@ -9,9 +9,13 @@ import { useI18n } from "@/components/providers/i18n-provider";
 import { Button } from "@/components/ui/button";
 import { InlineError } from "@/components/ui/inline-error";
 import { Textarea } from "@/components/ui/textarea";
-import { GROUP_POST_IMAGE_SIGNED_URL_TTL_SECONDS, GROUP_POST_MAX } from "@/lib/groups/constants";
+import { GROUP_IMAGE_MAX_BYTES, GROUP_POST_IMAGE_SIGNED_URL_TTL_SECONDS, GROUP_POST_MAX } from "@/lib/groups/constants";
 import type { GroupPost, ProfileSummary } from "@/lib/groups/types";
 import { safeFileExtension, validateImage } from "@/lib/groups/utils";
+import {
+  normalizeUploadedImage,
+  UNIVERSAL_IMAGE_ACCEPT,
+} from "@/lib/media/normalize-image";
 
 export function PostComposer({
   supabase,
@@ -31,18 +35,35 @@ export function PostComposer({
   const gf = details.groupsFull;
   const [content, setContent] = useState("");
   const [image, setImage] = useState<{ file: File; preview: string } | null>(null);
+  const [isPreparingImage, setIsPreparingImage] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
 
-  function chooseImage(event: ChangeEvent<HTMLInputElement>) {
+  async function chooseImage(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
-    const imageError = validateImage(file);
-    if (imageError) { setError(imageError); return; }
-    if (image) URL.revokeObjectURL(image.preview);
-    setImage({ file, preview: URL.createObjectURL(file) });
     setError("");
+    setIsPreparingImage(true);
+    try {
+      const normalized = await normalizeUploadedImage(file, {
+        maxOutputBytes: GROUP_IMAGE_MAX_BYTES,
+        maxDimension: 2048,
+      });
+      if (!normalized.ok) {
+        setError(normalized.error);
+        return;
+      }
+      const imageError = validateImage(normalized.file);
+      if (imageError) {
+        setError(imageError);
+        return;
+      }
+      if (image) URL.revokeObjectURL(image.preview);
+      setImage({ file: normalized.file, preview: URL.createObjectURL(normalized.file) });
+    } finally {
+      setIsPreparingImage(false);
+    }
   }
   function removeImage() {
     if (image) URL.revokeObjectURL(image.preview);
@@ -105,8 +126,8 @@ export function PostComposer({
       {error && <InlineError className="mt-3">{error}</InlineError>}
       <div className="mt-3 flex items-center justify-between border-t border-white/8 pt-3">
         <div className="flex items-center gap-2">
-          <Button type="button" variant="ghost" size="sm" onClick={() => fileRef.current?.click()}><ImagePlus />{gf.photo}</Button>
-          <input ref={fileRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={chooseImage} className="sr-only" />
+          <Button type="button" variant="ghost" size="sm" disabled={isPreparingImage} onClick={() => fileRef.current?.click()}><ImagePlus />{isPreparingImage ? "Preparing…" : gf.photo}</Button>
+          <input ref={fileRef} type="file" accept={UNIVERSAL_IMAGE_ACCEPT} onChange={(e) => void chooseImage(e)} className="sr-only" />
           <span className="text-xs text-muted-foreground">{content.length}/{GROUP_POST_MAX}</span>
         </div>
         <Button type="submit" disabled={isSubmitting || !content.trim()}><Send />{isSubmitting ? gf.posting : gf.postBtn}</Button>

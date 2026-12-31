@@ -15,7 +15,10 @@ import { useAuth } from "@/hooks/use-auth";
 import { resolveCityCoordinates } from "@/lib/geo/cities";
 import { translateLanguageName, translateLookingFor } from "@/lib/i18n";
 import { APP_NAME } from "@/lib/site-config";
-import { validateAvatarImageFile } from "@/lib/profile/photo-editor-engine";
+import {
+  normalizeUploadedImage,
+  UNIVERSAL_IMAGE_ACCEPT,
+} from "@/lib/media/normalize-image";
 import { safeStorageImageUrl } from "@/lib/supabase/storage-url";
 import { AvatarEditorModal } from "@/components/profile/avatar-editor-modal";
 import { ProfileZonePicker } from "@/components/map/profile-zone-picker";
@@ -89,6 +92,7 @@ export default function ProfilePage() {
   const [approxLng, setApproxLng] = useState<number | null>(null);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+  const [isPreparingAvatar, setIsPreparingAvatar] = useState(false);
   const [isRemovingAvatar, setIsRemovingAvatar] = useState(false);
   const [cropImageUrl, setCropImageUrl] =
     useState<string | null>(null);
@@ -210,15 +214,23 @@ export default function ProfilePage() {
       return;
     }
 
-    const validation = await validateAvatarImageFile(file);
-    if (!validation.ok) {
-      setMessage(validation.error);
-      return;
-    }
-
     setMessage("");
-    const objectUrl = URL.createObjectURL(file);
-    setCropImageUrl(objectUrl);
+    setIsPreparingAvatar(true);
+    try {
+      const normalized = await normalizeUploadedImage(file, {
+        maxOutputBytes: MAX_AVATAR_UPLOAD_BYTES,
+        maxDimension: 2400,
+      });
+      if (!normalized.ok) {
+        setMessage(normalized.error);
+        return;
+      }
+
+      const objectUrl = URL.createObjectURL(normalized.file);
+      setCropImageUrl(objectUrl);
+    } finally {
+      setIsPreparingAvatar(false);
+    }
   }
 
   async function handleEditCurrentAvatar() {
@@ -578,12 +590,20 @@ export default function ProfilePage() {
                   <label
                     htmlFor="avatar"
                     className={`inline-flex rounded-xl bg-lime-400 px-5 py-3 font-semibold text-slate-950 transition hover:bg-lime-300 ${
-                      isUploadingAvatar || isRemovingAvatar
+                      isUploadingAvatar || isPreparingAvatar || isRemovingAvatar
                         ? "cursor-not-allowed opacity-50"
                         : "cursor-pointer"
                     }`}
                   >
-                    {isUploadingAvatar ? t.uploadingPhoto : t.choosePhoto}
+                    {isUploadingAvatar
+                      ? t.uploadingPhoto
+                      : isPreparingAvatar
+                        ? locale === "fr"
+                          ? "Préparation…"
+                          : locale === "fa"
+                            ? "در حال آماده‌سازی عکس…"
+                            : "Preparing photo…"
+                        : t.choosePhoto}
                   </label>
 
                   {avatarUrl ? (
@@ -612,9 +632,9 @@ export default function ProfilePage() {
                 <input
                   id="avatar"
                   type="file"
-                  accept="image/jpeg,image/png,image/webp"
+                  accept={UNIVERSAL_IMAGE_ACCEPT}
                   onChange={(event) => void handleAvatarSelect(event)}
-                  disabled={isUploadingAvatar || isRemovingAvatar}
+                  disabled={isUploadingAvatar || isPreparingAvatar || isRemovingAvatar}
                   className="hidden"
                 />
 

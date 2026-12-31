@@ -68,6 +68,7 @@ function buildContentSecurityPolicy() {
     `connect-src ${connectSrc.join(" ")}`,
     "media-src 'self' blob: data:",
     "worker-src 'self' blob:",
+    "child-src 'self' blob:",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

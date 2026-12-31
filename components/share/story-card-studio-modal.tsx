@@ -17,10 +17,11 @@ import {
 
 import { useI18n } from "@/components/providers/i18n-provider";
 import { getSortedSports, translateSportName } from "@/lib/i18n";
+import { MAX_SOURCE_DIMENSION } from "@/lib/profile/photo-editor-engine";
 import {
-  MAX_SOURCE_DIMENSION,
-  validateAvatarImageFile,
-} from "@/lib/profile/photo-editor-engine";
+  normalizeUploadedImage,
+  UNIVERSAL_IMAGE_ACCEPT,
+} from "@/lib/media/normalize-image";
 import {
   drawStoryCardToCanvas,
   exportStoryCardPng,
@@ -253,33 +254,46 @@ export function StoryCardStudioModal({
 
     setError("");
     setFeedback("");
-    const validation = await validateAvatarImageFile(file);
-    if (!validation.ok) {
-      setError(validation.error);
-      return;
-    }
-
-    const nextUrl = URL.createObjectURL(file);
-    const img = new window.Image();
-    img.onload = () => {
-      if (
-        img.naturalWidth > MAX_SOURCE_DIMENSION ||
-        img.naturalHeight > MAX_SOURCE_DIMENSION
-      ) {
-        URL.revokeObjectURL(nextUrl);
-        setError("Photo dimensions are too large.");
+    setBusy(true);
+    try {
+      const normalized = await normalizeUploadedImage(file, {
+        maxDimension: 2160,
+        maxOutputBytes: 15 * 1024 * 1024,
+      });
+      if (!normalized.ok) {
+        setError(normalized.error);
         return;
       }
-      if (photoUrl) URL.revokeObjectURL(photoUrl);
-      setPhotoUrl(nextUrl);
-      setPhotoImage(img);
-      setConfig((prev) => ({ ...prev, theme: "photo" }));
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(nextUrl);
-      setError("Could not load this photo.");
-    };
-    img.src = nextUrl;
+
+      const nextUrl = URL.createObjectURL(normalized.file);
+      await new Promise<void>((resolve) => {
+        const img = new window.Image();
+        img.onload = () => {
+          if (
+            img.naturalWidth > MAX_SOURCE_DIMENSION ||
+            img.naturalHeight > MAX_SOURCE_DIMENSION
+          ) {
+            URL.revokeObjectURL(nextUrl);
+            setError("Photo dimensions are too large.");
+            resolve();
+            return;
+          }
+          if (photoUrl) URL.revokeObjectURL(photoUrl);
+          setPhotoUrl(nextUrl);
+          setPhotoImage(img);
+          setConfig((prev) => ({ ...prev, theme: "photo" }));
+          resolve();
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(nextUrl);
+          setError("Could not load this photo.");
+          resolve();
+        };
+        img.src = nextUrl;
+      });
+    } finally {
+      setBusy(false);
+    }
   }
 
   function clearPhoto() {
@@ -529,7 +543,7 @@ export function StoryCardStudioModal({
                 <input
                   ref={photoInputRef}
                   type="file"
-                  accept="image/jpeg,image/png,image/webp"
+                  accept={UNIVERSAL_IMAGE_ACCEPT}
                   onChange={(e) => void handlePhotoSelect(e)}
                   className="hidden"
                 />
