@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, MapPin, RefreshCw, UserRoundCheck, UsersRound } from "lucide-react";
+import { ArrowRight, MapPin, RefreshCw, Sparkles, UserRoundCheck, UsersRound } from "lucide-react";
 
+import { StoryCardStudioModal } from "@/components/share/story-card-studio-modal";
 import { Button } from "@/components/ui/button";
 import { InlineError } from "@/components/ui/inline-error";
 import { LoadingState } from "@/components/ui/loading-state";
@@ -53,8 +54,9 @@ function DashboardSkeleton() {
 export default function DashboardPage() {
   const router = useRouter();
   const { user, isAuthLoading } = useAuth();
-  const { messages, format } = useI18n();
+  const { locale, messages, format } = useI18n();
   const t = messages.dashboard;
+  const [showStoryStudio, setShowStoryStudio] = useState(false);
   const [dashboard, setDashboard] = useState<DashboardData>(emptyDashboard);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
@@ -305,8 +307,58 @@ export default function DashboardPage() {
               </article>
             </div>
           )}
+
+          {!isLoading && !error && (
+            <div className="mt-6 flex flex-col items-start justify-between gap-4 rounded-2xl border border-[#C1EE69]/25 bg-gradient-to-r from-[#C1EE69]/10 via-slate-900/90 to-slate-900 p-5 sm:flex-row sm:items-center">
+              <div>
+                <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.2em] text-[#C1EE69]">
+                  <Sparkles className="size-3.5" aria-hidden="true" />
+                  <span>
+                    {locale === "fr"
+                      ? "Partager votre séance"
+                      : locale === "fa"
+                        ? "کارت استوری تمرین (مثل Strava)"
+                        : "Share your workout"}
+                  </span>
+                </p>
+                <p className="mt-1.5 text-sm text-slate-200">
+                  {locale === "fr"
+                    ? "Créez une carte Instagram Story 9:16 avec votre photo, votre score de match ou un sticker transparent."
+                    : locale === "fa"
+                      ? "بعد از تمرین یا بازی پدل/فوتبال، کارت استوری ۹:۱۶ با عکس خودت، نتیجه بازی یا استیکر شفاف بساز و تو اینستاگرام پُز بده!"
+                      : "Generate a 9:16 Instagram Story card with your workout photo, match score, or transparent sticker overlay."}
+                </p>
+              </div>
+              <Button
+                type="button"
+                onClick={() => setShowStoryStudio(true)}
+                className="shrink-0 bg-[#C1EE69] font-bold text-[#07120A] hover:bg-[#d2f58a]"
+              >
+                <Sparkles className="size-4" aria-hidden="true" />
+                <span>
+                  {locale === "fr"
+                    ? "Créer une Story"
+                    : locale === "fa"
+                      ? "ساخت کارت استوری"
+                      : "Create Story Card"}
+                </span>
+              </Button>
+            </div>
+          )}
         </div>
       </section>
+
+      {showStoryStudio && (
+        <StoryCardStudioModal
+          initialConfig={{
+            mode: "session_complete",
+            city: dashboard.profile?.city_name || "Toulouse",
+            location: dashboard.profile?.city_name || "Toulouse",
+            athleteHandle: firstName,
+          }}
+          onClose={() => setShowStoryStudio(false)}
+        />
+      )}
     </main>
   );
 }

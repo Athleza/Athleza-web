@@ -16,6 +16,8 @@ import {
 } from "lucide-react";
 
 import { InviteShareButton } from "@/components/share/invite-share-button";
+import { StoryCardStudioModal } from "@/components/share/story-card-studio-modal";
+import type { StoryCardConfig } from "@/lib/share/story-card-engine";
 import { useI18n } from "@/components/providers/i18n-provider";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -86,6 +88,7 @@ export function SessionsPanel({
   const [showCreate, setShowCreate] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [busySessionId, setBusySessionId] = useState<string | null>(null);
+  const [storyCardConfig, setStoryCardConfig] = useState<Partial<StoryCardConfig> | null>(null);
 
   const [title, setTitle] = useState("");
   const [sport, setSport] = useState(scope.defaultSport || "Running");
@@ -565,6 +568,35 @@ export function SessionsPanel({
                       >
                         {s.googleCalendar}
                       </Button>
+                      <Button
+                        type="button"
+                        size="xs"
+                        variant="outline"
+                        className="border-lime-400/35 bg-lime-400/10 text-lime-200 hover:bg-lime-400/20"
+                        onClick={() =>
+                          setStoryCardConfig({
+                            mode: spotsLeft > 0 ? "looking_for_more" : "session_complete",
+                            theme: "dark",
+                            sport: session.sport,
+                            title: session.title,
+                            location: session.location_label,
+                            city: session.city ?? (scope.kind === "group" ? scope.city ?? "" : ""),
+                            dateLabel: formattedDate,
+                            durationMinutes: session.duration_minutes,
+                            athletesCount: Math.max(1, goingCount),
+                            maxParticipants: session.max_participants,
+                          })
+                        }
+                      >
+                        <Sparkles className="size-3.5" aria-hidden="true" />
+                        <span>
+                          {locale === "fr"
+                            ? "Carte Story"
+                            : locale === "fa"
+                              ? "کارت استوری"
+                              : "Story Card"}
+                        </span>
+                      </Button>
                       <InviteShareButton
                         title={session.title}
                         text={inviteText}
@@ -581,6 +613,13 @@ export function SessionsPanel({
             );
           })}
         </div>
+      )}
+
+      {storyCardConfig && (
+        <StoryCardStudioModal
+          initialConfig={storyCardConfig}
+          onClose={() => setStoryCardConfig(null)}
+        />
       )}
     </div>
   );
