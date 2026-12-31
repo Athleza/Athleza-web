@@ -15,6 +15,8 @@ import { useAuth } from "@/hooks/use-auth";
 import { resolveCityCoordinates } from "@/lib/geo/cities";
 import { translateLanguageName, translateLookingFor } from "@/lib/i18n";
 import { APP_NAME } from "@/lib/site-config";
+import { validateAvatarImageFile } from "@/lib/profile/photo-editor-engine";
+import { safeStorageImageUrl } from "@/lib/supabase/storage-url";
 import { AvatarEditorModal } from "@/components/profile/avatar-editor-modal";
 import { ProfileZonePicker } from "@/components/map/profile-zone-picker";
 
@@ -47,7 +49,6 @@ const lookingForOptions = [
   "Dating",
 ];
 
-const MAX_AVATAR_INPUT_BYTES = 25 * 1024 * 1024;
 const MAX_AVATAR_UPLOAD_BYTES = 15 * 1024 * 1024;
 
 function avatarObjectPath(value: string | null) {
@@ -199,34 +200,41 @@ export default function ProfilePage() {
     );
   }
 
-  function handleAvatarSelect(
+  async function handleAvatarSelect(
     event: ChangeEvent<HTMLInputElement>
   ) {
     const file = event.target.files?.[0];
+    event.target.value = "";
 
     if (!file) {
       return;
     }
 
-    if (
-      !file.type.startsWith("image/")
-      && !/\.(jpe?g|png|webp|heic|heif)$/i.test(file.name)
-    ) {
-      setMessage("Please select an image file.");
-      return;
-    }
-
-    if (file.size > MAX_AVATAR_INPUT_BYTES) {
-      setMessage("Selected photo must be smaller than 25 MB.");
+    const validation = await validateAvatarImageFile(file);
+    if (!validation.ok) {
+      setMessage(validation.error);
       return;
     }
 
     setMessage("");
     const objectUrl = URL.createObjectURL(file);
-
     setCropImageUrl(objectUrl);
+  }
 
-    event.target.value = "";
+  async function handleEditCurrentAvatar() {
+    const safeUrl = safeStorageImageUrl(avatarUrl);
+    if (!safeUrl || isUploadingAvatar || isRemovingAvatar) return;
+
+    setMessage("");
+    try {
+      const response = await fetch(safeUrl);
+      if (!response.ok) throw new Error("fetch_failed");
+      const blob = await response.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      setCropImageUrl(objectUrl);
+    } catch {
+      setMessage("Could not load your current photo into the editor. Choose a photo from your device instead.");
+    }
   }
 
   async function uploadAvatarFile(file: File): Promise<boolean> {
@@ -579,14 +587,25 @@ export default function ProfilePage() {
                   </label>
 
                   {avatarUrl ? (
-                    <button
-                      type="button"
-                      onClick={() => void handleRemoveAvatar()}
-                      disabled={isUploadingAvatar || isRemovingAvatar}
-                      className="inline-flex cursor-pointer rounded-xl border border-red-400/30 bg-red-500/10 px-5 py-3 font-semibold text-red-200 transition hover:bg-red-500/20 disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      {isRemovingAvatar ? t.removingPhoto : t.removePhoto}
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => void handleEditCurrentAvatar()}
+                        disabled={isUploadingAvatar || isRemovingAvatar}
+                        className="inline-flex cursor-pointer rounded-xl border border-lime-400/35 bg-lime-400/10 px-5 py-3 font-semibold text-lime-200 transition hover:bg-lime-400/20 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {locale === "fr" ? "Éditer la photo" : locale === "fa" ? "ویرایش عکس فعلی" : "Edit current photo"}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => void handleRemoveAvatar()}
+                        disabled={isUploadingAvatar || isRemovingAvatar}
+                        className="inline-flex cursor-pointer rounded-xl border border-red-400/30 bg-red-500/10 px-5 py-3 font-semibold text-red-200 transition hover:bg-red-500/20 disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {isRemovingAvatar ? t.removingPhoto : t.removePhoto}
+                      </button>
+                    </>
                   ) : null}
                 </div>
 
@@ -594,7 +613,7 @@ export default function ProfilePage() {
                   id="avatar"
                   type="file"
                   accept="image/jpeg,image/png,image/webp,image/heic,image/heif"
-                  onChange={handleAvatarSelect}
+                  onChange={(event) => void handleAvatarSelect(event)}
                   disabled={isUploadingAvatar || isRemovingAvatar}
                   className="hidden"
                 />
