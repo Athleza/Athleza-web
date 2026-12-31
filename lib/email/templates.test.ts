@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   escapeHtml,
   renderAlertEmail,
+  renderPasswordRecoveryEmail,
   resolveEmailLanguage,
   type AlertEmailKind,
 } from "./templates";
@@ -129,5 +130,26 @@ describe("email alert templates", () => {
 
     expect(rendered.html).toContain("https://athleza.com/dashboard");
     expect(rendered.html).not.toContain("evil.example");
+  });
+
+  it("renders localized password recovery emails with safe escaped reset links", () => {
+    const resetUrl = "https://athleza.com/auth/callback?token_hash=abc123&type=recovery&next=%2Freset-password";
+    const fr = renderPasswordRecoveryEmail({
+      recipientName: "Camille",
+      recipientLanguages: ["fr"],
+      resetUrl,
+    });
+    expect(fr.html).toContain('lang="fr" dir="ltr"');
+    expect(fr.html).toContain("Réinitialisez votre mot de passe");
+    expect(fr.html).toContain("token_hash=abc123&amp;type=recovery");
+
+    const fa = renderPasswordRecoveryEmail({
+      recipientName: "<b>محمد</b>",
+      recipientLanguages: ["fa"],
+      resetUrl,
+    });
+    expect(fa.html).toContain('lang="fa" dir="rtl"');
+    expect(fa.html).not.toContain("<b>محمد</b>");
+    expect(fa.text).toContain(resetUrl);
   });
 });

@@ -280,3 +280,95 @@ export function renderAlertEmail(payload: EmailTemplatePayload): RenderedAlertEm
 
   return { subject, html, text };
 }
+
+export function renderPasswordRecoveryEmail(params: {
+  recipientName?: string | null;
+  recipientLanguages?: string[] | null;
+  resetUrl: string;
+}): RenderedAlertEmail {
+  const lang = resolveEmailLanguage(params.recipientLanguages);
+  const isRtl = lang === "fa";
+  const name =
+    params.recipientName?.trim() ||
+    (lang === "fa" ? "ورزشکار" : lang === "fr" ? "Athlète" : "Athlete");
+
+  const eyebrow =
+    lang === "fr"
+      ? "SÉCURITÉ DU COMPTE"
+      : lang === "fa"
+        ? "امنیت حساب کاربری"
+        : "ACCOUNT SECURITY";
+
+  const subject =
+    lang === "fr"
+      ? `Réinitialisez votre mot de passe ${APP_NAME}`
+      : lang === "fa"
+        ? `لینک تغییر رمز عبور ${APP_NAME}`
+        : `Reset your ${APP_NAME} password`;
+
+  const headline =
+    lang === "fr"
+      ? "Réinitialisation de votre mot de passe"
+      : lang === "fa"
+        ? "درخواست تغییر رمز عبور"
+        : "Reset your password";
+
+  const message =
+    lang === "fr"
+      ? `Bonjour ${name}, cliquez sur le bouton ci-dessous pour choisir un nouveau mot de passe pour votre compte ${APP_NAME}. Ce lien est à usage unique.`
+      : lang === "fa"
+        ? `سلام ${name}، برای انتخاب رمز عبور جدید حساب ${APP_NAME} روی دکمه زیر کلیک کن. این لینک یک‌بارمصرف است.`
+        : `Hi ${name}, click the button below to choose a new password for your ${APP_NAME} account. This link can only be used once.`;
+
+  const ctaLabel =
+    lang === "fr"
+      ? "Choisir un nouveau mot de passe"
+      : lang === "fa"
+        ? "تغییر رمز عبور"
+        : "Reset password";
+
+  const ignoreNote =
+    lang === "fr"
+      ? "Si vous n’avez pas demandé cette réinitialisation, vous pouvez ignorer cet e-mail en toute sécurité."
+      : lang === "fa"
+        ? "اگر این درخواست را تو ارسال نکرده‌ای، این ایمیل را نادیده بگیر — رمز عبورت تغییری نکرده است."
+        : "If you didn’t request this password reset, you can safely ignore this email — your password has not changed.";
+
+  const dirAttr = isRtl ? "rtl" : "ltr";
+  const align = isRtl ? "right" : "left";
+
+  const html = `<!DOCTYPE html>
+<html lang="${lang}" dir="${dirAttr}">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${escapeHtml(subject)}</title>
+</head>
+<body style="margin:0;padding:24px 12px;background:#F4F7FB;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Inter,Roboto,sans-serif;color:#090F24;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;margin:0 auto;background:#FFFFFF;border-radius:20px;overflow:hidden;border:1px solid #E2E8F0;">
+    <tr>
+      <td style="background:#04081A;padding:24px 28px;text-align:${align};">
+        <span style="display:inline-block;background:#C1EE69;color:#07120A;font-size:11px;font-weight:800;letter-spacing:0.06em;padding:5px 11px;border-radius:999px;">${escapeHtml(APP_NAME.toUpperCase())}</span>
+        <div style="margin-top:14px;color:#C1EE69;font-size:11px;font-weight:700;letter-spacing:0.08em;">${escapeHtml(eyebrow)}</div>
+        <h1 style="margin:6px 0 0;color:#FFFFFF;font-size:22px;line-height:1.3;font-weight:800;">${escapeHtml(headline)}</h1>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:28px;text-align:${align};">
+        <p style="margin:0 0 24px;font-size:15px;line-height:1.65;color:#334155;">${escapeHtml(message)}</p>
+        <a href="${escapeHtml(params.resetUrl)}" style="display:inline-block;background:#C1EE69;color:#07120A;text-decoration:none;font-size:14px;font-weight:800;padding:13px 24px;border-radius:999px;">${escapeHtml(ctaLabel)}</a>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:18px 28px;background:#F8FAFC;border-top:1px solid #E2E8F0;text-align:${align};font-size:12px;line-height:1.6;color:#64748B;">
+        ${escapeHtml(ignoreNote)}
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+  const text = `${eyebrow}\n\n${headline}\n\n${message}\n\n${ctaLabel}: ${params.resetUrl}\n\n---\n${ignoreNote}`;
+
+  return { subject, html, text };
+}
