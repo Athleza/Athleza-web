@@ -5,19 +5,27 @@ import {
   getCheckinWindowState,
   haversineDistanceMeters,
   isWorkoutStoryUnlocked,
+  MAX_CHECKIN_RADIUS_METERS,
   VENUE_CHECKIN_RADIUS_METERS,
 } from "./checkin";
 
 describe("GPS session check-in & verified story unlock", () => {
-  it("computes accurate Haversine distance for Toulouse venues", () => {
+  it("computes accurate Haversine distance and caps check-in radius at 1 km max", () => {
+    expect(VENUE_CHECKIN_RADIUS_METERS).toBeLessThanOrEqual(MAX_CHECKIN_RADIUS_METERS);
+    expect(CITY_FALLBACK_RADIUS_METERS).toBeLessThanOrEqual(1_000);
+
     // Prairie des Filtres -> ~220m away along Garonne (should PASS venue check-in)
     const nearby = haversineDistanceMeters(43.5978, 1.4384, 43.5994, 1.4401);
     expect(nearby).toBeLessThan(VENUE_CHECKIN_RADIUS_METERS);
 
-    // Prairie des Filtres -> Capitole center (~1.1km, fails exact venue, passes city fallback)
-    const sameCity = haversineDistanceMeters(43.5978, 1.4384, 43.6045, 1.4442);
-    expect(sameCity).toBeGreaterThan(VENUE_CHECKIN_RADIUS_METERS);
-    expect(sameCity).toBeLessThan(CITY_FALLBACK_RADIUS_METERS);
+    // Prairie des Filtres -> ~720m away (fails 500m exact venue, passes 1km fallback)
+    const withinOneKm = haversineDistanceMeters(43.5978, 1.4384, 43.6032, 1.4432);
+    expect(withinOneKm).toBeGreaterThan(VENUE_CHECKIN_RADIUS_METERS);
+    expect(withinOneKm).toBeLessThanOrEqual(CITY_FALLBACK_RADIUS_METERS);
+
+    // Prairie des Filtres -> ~1.5km away (fails both — strictly beyond 1km cap)
+    const beyondOneKm = haversineDistanceMeters(43.5978, 1.4384, 43.6105, 1.446);
+    expect(beyondOneKm).toBeGreaterThan(CITY_FALLBACK_RADIUS_METERS);
 
     // Toulouse -> Paris (~588km, fails both)
     const remote = haversineDistanceMeters(43.5978, 1.4384, 48.8566, 2.3522);

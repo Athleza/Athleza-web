@@ -8,6 +8,7 @@ import {
   CITY_FALLBACK_RADIUS_METERS,
   getCheckinWindowState,
   haversineDistanceMeters,
+  MAX_CHECKIN_RADIUS_METERS,
   VENUE_CHECKIN_RADIUS_METERS,
 } from "@/lib/sessions/checkin";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -137,13 +138,20 @@ export async function POST(request: Request) {
     allowedRadius = CITY_FALLBACK_RADIUS_METERS;
   }
 
+  const effectiveRadius = Math.min(allowedRadius, MAX_CHECKIN_RADIUS_METERS);
   const distanceMeters = haversineDistanceMeters(lat, lng, targetLat, targetLng);
-  if (distanceMeters > allowedRadius) {
-    const approxKm = (distanceMeters / 1000).toFixed(1);
+  if (distanceMeters > effectiveRadius) {
+    const distanceLabel =
+      distanceMeters >= 1000
+        ? `~${(distanceMeters / 1000).toFixed(1)} km`
+        : `~${distanceMeters} m`;
+    const limitLabel =
+      effectiveRadius >= 1000 ? `${effectiveRadius / 1000} km` : `${effectiveRadius} m`;
     return NextResponse.json(
       {
-        error: `You appear to be ~${approxKm} km away from the session spot. Check in when you arrive on-site!`,
+        error: `You appear to be ${distanceLabel} away from the session spot (max ${limitLabel}). Check in once you arrive on-site!`,
         distanceMeters,
+        maxRadiusMeters: effectiveRadius,
       },
       { status: 403 },
     );
